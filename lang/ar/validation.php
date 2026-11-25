@@ -1,0 +1,43 @@
+<?php
+
+return [
+    'accepted' => 'يجب الموافقة على :attribute.',
+    'array' => 'يجب أن يكون :attribute قائمة.',
+    'boolean' => 'حقل :attribute غير صالح.',
+    'confirmed' => 'تأكيد :attribute غير متطابق.',
+    'email' => 'يرجى إدخال عنوان بريد إلكتروني صالح.',
+    'exists' => 'القيمة المحددة لـ :attribute غير صالحة.',
+    'file' => 'يجب أن يكون :attribute ملفًا.',
+    'image' => 'يجب أن تكون الصورة ملف صورة صالحًا.',
+    'in' => 'القيمة المحددة لـ :attribute غير صالحة.',
+    'integer' => 'يجب أن يكون :attribute عددًا صحيحًا.',
+    'max' => [
+        'array' => 'يجب ألا يحتوي :attribute على أكثر من :max عناصر.',
+        'file' => 'يجب ألا يتجاوز حجم :attribute :max كيلوبايت.',
+        'numeric' => 'يجب ألا تزيد قيمة :attribute عن :max.',
+        'string' => 'يجب ألا يتجاوز :attribute :max أحرف.',
+    ],
+    'mimes' => 'يجب أن يكون :attribute من نوع: :values.',
+    'min' => [
+        'array' => 'يجب أن يحتوي :attribute على :min عناصر على الأقل.',
+        'file' => 'يجب ألا يقل حجم :attribute عن :min كيلوبايت.',
+        'numeric' => 'يجب ألا تقل قيمة :attribute عن :min.',
+        'string' => 'يجب ألا يقل :attribute عن :min أحرف.',
+    ],
+    'numeric' => 'يجب أن يكون :attribute رقمًا.',
+    'required' => 'حقل :attribute مطلوب.',
+    'string' => 'يجب أن يكون :attribute نصًا.',
+    'unique' => ':attribute مستخدم مسبقًا.',
+    'attributes' => [
+        'name' => 'الاسم',
+        'email' => 'البريد الإلكتروني',
+        'password' => 'كلمة المرور',
+        'password_confirmation' => 'تأكيد كلمة المرور',
+        'token' => 'رمز إعادة تعيين كلمة المرور',
+        'body' => 'النص',
+        'photos' => 'الصور',
+        'price' => 'السعر',
+        'locale' => 'اللغة',
+        'theme' => 'المظهر',
+    ],
+];

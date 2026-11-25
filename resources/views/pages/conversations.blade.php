@@ -1,0 +1,5 @@
+@extends('layouts.app')
+@section('title',__('ui.messages'))
+@section('content')
+<section class="max-w-5xl mx-auto px-4 py-12"><span class="section-kicker">{{ __('ui.private_messages') }}</span><h1 class="mt-2 text-4xl font-bold">{{ __('ui.conversations') }}</h1>
+@if($conversations->count())<div class="mt-7 space-y-3">@foreach($conversations as $conversation)@php($other=$conversation->user_one_id===auth()->id()?$conversation->userTwo:$conversation->userOne)<a href="{{ route('user.conversations.show',$conversation) }}" class="flex items-center justify-between rounded-2xl border border-zinc-200 bg-white p-5"><div><h2 class="font-bold">{{ $other->name }}</h2><p class="mt-1 text-sm text-zinc-500">{{ $conversation->messages->last()?->body ?? __('ui.start_conversation') }}</p></div><span class="material-symbols-outlined">chevron_right</span></a>@endforeach</div>{{ $conversations->links() }}@else<div class="mt-7 rounded-2xl border border-dashed p-10 text-center text-zinc-500">{{ __('ui.no_conversations') }}</div>@endif</section>@endsection

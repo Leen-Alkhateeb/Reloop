@@ -9,12 +9,18 @@ class Profile extends Model
 {
     protected $fillable = [
         'user_id', 'profile_image', 'phone', 'city', 'address', 'bio',
-        'points_balance', 'lifetime_points', 'level', 'locale',
+        'points_balance', 'lifetime_points', 'level', 'locale', 'theme',
+        'share_purchase_activity',
     ];
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    protected function casts(): array
+    {
+        return ['share_purchase_activity' => 'boolean'];
     }
 
     /** نسبة الخصم حسب المستوى الحالي */

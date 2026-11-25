@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\CollectionPoint;
+use App\Models\CommunityComment;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -28,7 +29,7 @@ class HomeController extends Controller
             ->values()
             ->map(fn ($category) => [
                 'slug' => $category->slug,
-                'name' => $category->name_en,
+                'name' => $category->localized_name,
                 'points' => $category->base_points,
                 'icon' => $icons[$category->slug] ?? 'devices',
                 'image' => asset("images/devices/{$category->slug}.jpg"),
@@ -36,11 +37,11 @@ class HomeController extends Controller
 
         if ($slides->isEmpty()) {
             $fallbackDevices = [
-                ['slug' => 'phone', 'name' => 'Smartphones', 'icon' => 'smartphone'],
-                ['slug' => 'laptop', 'name' => 'Laptops', 'icon' => 'laptop_mac'],
-                ['slug' => 'tv', 'name' => 'Smart TVs', 'icon' => 'tv'],
-                ['slug' => 'camera', 'name' => 'Cameras', 'icon' => 'photo_camera'],
-                ['slug' => 'gaming', 'name' => 'Gaming gear', 'icon' => 'sports_esports'],
+                ['slug' => 'phone', 'name' => __('ui.category_phones'), 'icon' => 'smartphone'],
+                ['slug' => 'laptop', 'name' => __('ui.category_laptops'), 'icon' => 'laptop_mac'],
+                ['slug' => 'tv', 'name' => __('ui.category_televisions'), 'icon' => 'tv'],
+                ['slug' => 'camera', 'name' => __('ui.category_cameras'), 'icon' => 'photo_camera'],
+                ['slug' => 'gaming', 'name' => __('ui.category_gaming'), 'icon' => 'sports_esports'],
             ];
 
             $slides = collect($fallbackDevices)->map(fn ($device) => [
@@ -49,10 +50,25 @@ class HomeController extends Controller
                 'image' => asset("images/devices/{$device['slug']}.jpg"),
             ]);
         }
+        $includeDevelopmentSamples = app()->environment(['local', 'testing']);
+        $communityComments = CommunityComment::query()
+            ->whereNull('parent_comment_id')
+            ->whereHas('user', fn ($query) => $query->where('is_active', true))
+            ->whereHas('post.user', fn ($query) => $query->where('is_active', true))
+            ->when(! $includeDevelopmentSamples, fn ($query) => $query
+                ->whereHas('user', fn ($user) => $user->where('is_demo', false))
+                ->whereHas('post.user', fn ($user) => $user->where('is_demo', false)))
+            ->with(['user.profile', 'post.user'])
+            ->latest('created_at')
+            ->latest('id')
+            ->take(3)
+            ->get();
+
         return view('home', [
             'slides' => $slides,
             'tiers' => config('rewards.tiers'),
             'hubs' => CollectionPoint::active()->take(3)->get(),
+            'communityComments' => $communityComments,
         ]);
     }
 }

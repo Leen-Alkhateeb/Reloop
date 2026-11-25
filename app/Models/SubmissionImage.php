@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SubmissionImage extends Model
 {
-    protected $fillable = ['submission_id', 'path', 'is_primary', 'sort_order'];
+    protected $fillable = ['submission_id','path','data','mime_type','file_size','file_hash','is_primary','sort_order'];
 
     protected $casts = ['is_primary' => 'boolean'];
 

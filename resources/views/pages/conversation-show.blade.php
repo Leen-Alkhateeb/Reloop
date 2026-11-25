@@ -1,0 +1,6 @@
+@extends('layouts.app')
+@section('title',__('ui.conversations'))
+@section('content')
+<section class="max-w-3xl mx-auto px-4 py-12">@php($other=$conversation->user_one_id===auth()->id()?$conversation->userTwo:$conversation->userOne)<h1 class="text-3xl font-bold">{{ $other->name }}</h1>
+<div class="mt-6 max-h-[420px] space-y-3 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-5">@forelse($conversation->messages as $message)<div class="flex {{ $message->sender_id===auth()->id()?'justify-end':'justify-start' }}"><div class="max-w-[80%] rounded-2xl px-4 py-3 {{ $message->sender_id===auth()->id()?'bg-gray-900 text-white':'bg-zinc-100' }}"><p class="whitespace-pre-wrap text-sm">{{ $message->body }}</p><small class="mt-1 block opacity-60">{{ $message->created_at->diffForHumans() }}</small></div></div>@empty<p class="text-center text-zinc-500">{{ __('ui.no_messages') }}</p>@endforelse</div>
+<form method="POST" action="{{ route('user.messages.store',$conversation) }}" class="mt-4 flex gap-3">@csrf<input name="body" maxlength="2000" required placeholder="{{ __('ui.write_message') }}" class="min-w-0 flex-1 rounded-xl border-zinc-300"><button class="rounded-xl bg-gray-900 px-5 font-semibold text-white">{{ __('ui.send') }}</button></form></section>@endsection

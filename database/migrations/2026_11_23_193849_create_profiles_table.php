@@ -19,7 +19,7 @@ return new class extends Migration
             $table->unsignedInteger('points_balance')->default(0);
             $table->unsignedInteger('lifetime_points')->default(0);
             $table->enum('level', ['bronze', 'silver', 'gold', 'platinum'])->default('bronze');
-            $table->string('locale', 5)->default('ar');
+            $table->string('locale', 5)->default('en');
             $table->timestamps();
         });
     }

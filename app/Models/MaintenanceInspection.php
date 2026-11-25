@@ -5,16 +5,17 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class AdminMessage extends Model
+class MaintenanceInspection extends Model
 {
     protected $fillable = [
-        'submission_id', 'admin_id', 'user_id', 'subject', 'body',
-        'channel', 'sent_at', 'read_at',
+        'submission_id', 'technician_id', 'grade', 'outcome', 'repair_cost',
+        'estimated_resale_price', 'notes', 'inspected_at',
     ];
 
     protected $casts = [
-        'sent_at' => 'datetime',
-        'read_at' => 'datetime',
+        'repair_cost' => 'decimal:2',
+        'estimated_resale_price' => 'decimal:2',
+        'inspected_at' => 'datetime',
     ];
 
     public function submission(): BelongsTo
@@ -22,18 +23,8 @@ class AdminMessage extends Model
         return $this->belongsTo(Submission::class);
     }
 
-    public function admin(): BelongsTo
+    public function technician(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'admin_id');
-    }
-
-    public function recipient(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'user_id');
-    }
-
-    public function scopeUnread($query)
-    {
-        return $query->whereNull('read_at');
+        return $this->belongsTo(User::class, 'technician_id');
     }
 }

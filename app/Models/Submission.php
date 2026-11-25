@@ -12,13 +12,15 @@ class Submission extends Model
 {
     protected $fillable = [
         'user_id', 'category_id', 'collection_point_id', 'reviewed_by',
-        'title', 'description', 'condition', 'status', 'points_awarded',
-        'rejection_reason', 'reviewed_at', 'received_at',
+        'title', 'description', 'condition', 'status', 'points_awarded', 'ai_error',
+        'rejection_reason', 'reviewed_at', 'received_at','device_type','brand','model','specifications','estimated_value','inspection_time',
     ];
 
     protected $casts = [
         'reviewed_at' => 'datetime',
         'received_at' => 'datetime',
+        'inspection_time' => 'datetime',
+        'estimated_value' => 'decimal:2',
     ];
 
     public function user(): BelongsTo

@@ -1,0 +1,5 @@
+@extends('layouts.app')
+@section('title',__('ui.orders_title'))
+@section('content')
+<section class="max-w-7xl mx-auto px-4 py-12"><span class="section-kicker">{{ __('ui.purchases_sales') }}</span><h1 class="mt-2 text-4xl font-bold">{{ __('ui.orders_title') }}</h1>
+@if($orders->count())<div class="mt-7 space-y-4">@foreach($orders as $order)<a href="{{ route('user.orders.show',$order) }}" class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5"><div><span class="font-mono text-xs text-zinc-500">{{ $order->order_number }}</span><h2 class="mt-1 font-bold">{{ $order->product->localized_name }}</h2></div><div class="text-right"><strong>{{ number_format($order->total,2) }} {{ __('ui.jod') }}</strong><p class="mt-1 text-sm uppercase text-lime-700">{{ __('ui.status_'.$order->status) }}</p></div></a>@endforeach</div>{{ $orders->links() }}@else<div class="mt-7 rounded-2xl border border-dashed p-10 text-center text-zinc-500">{{ __('ui.no_orders') }}</div>@endif</section>@endsection

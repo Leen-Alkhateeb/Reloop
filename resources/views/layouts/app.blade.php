@@ -1,5 +1,9 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+@php
+    $currentTheme = auth()->user()?->profile?->theme ?? session('theme', 'light');
+    $currentLocale = app()->getLocale();
+@endphp
+<html lang="{{ str_replace('_', '-', $currentLocale) }}" dir="{{ $currentLocale === 'ar' ? 'rtl' : 'ltr' }}" data-theme="{{ $currentTheme }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,22 +12,7 @@
     <link rel="icon" href="{{ asset('reloop-logo.svg') }}?v=3" type="image/svg+xml">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}?v=3" type="image/x-icon">
 
-    {{-- Tailwind via CDN (development). Swap for Vite build before production. --}}
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: { surface: '#FAFAFC' },
-                    fontFamily: {
-                        display: ['"Wix Madefor Display"', 'sans-serif'],
-                        body: ['"Instrument Sans"', 'sans-serif'],
-                        mono: ['"Source Code Pro"', 'monospace'],
-                    },
-                },
-            },
-        };
-    </script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,22 +26,23 @@
 
 @php
     $links = [
-        ['Home',          url('/'),           'home'],
-        ['AI Studio',     url('/inspect'),    'inspect'],
-        ['Marketplace',   url('/marketplace'),'marketplace'],
-        ['Eco Wallet',    url('/rewards'),    'rewards'],
-        ['Drop-Off Hubs', url('/locations'),  'locations'],
-        ['About',         url('/about'),      'about'],
+        [__('ui.home'), route('home'), 'home'],
+        [__('ui.ai_studio'), route('inspect'), 'inspect'],
+        [__('ui.marketplace'), route('marketplace'), 'marketplace'],
+        [__('ui.eco_wallet'), route('rewards'), 'rewards'],
+        [__('ui.drop_off_hubs'), route('locations'), 'locations'],
+        [__('ui.about'), route('about'), 'about'],
+        [__('ui.community'), route('community'), 'community'],
     ];
 @endphp
 
 <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-zinc-200">
-    <div class="max-w-7xl mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-4 {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:gap-2 max-[480px]:px-3' : '' }}">
 
         {{-- Brand --}}
-        <a href="{{ route('home') }}" class="brand-lockup" aria-label="ReLoop home">
+        <a href="{{ route('home') }}" class="brand-lockup {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:gap-1' : '' }}" aria-label="{{ __('ui.brand_home') }}">
             <span class="brand-mark" aria-hidden="true"><span class="material-symbols-outlined">autorenew</span><i></i></span>
-            <span class="brand-stack"><span class="brand-wordmark">RELOOP<span class="brand-star" aria-hidden="true">✦</span></span><span class="brand-tagline">TECH IN CIRCULATION</span></span>
+            <span class="brand-stack"><span class="brand-wordmark">RELOOP<span class="brand-star" aria-hidden="true">✦</span></span><span class="brand-tagline {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:hidden' : '' }}">TECH IN CIRCULATION</span></span>
         </a>
 
         {{-- Desktop nav --}}
@@ -67,34 +57,64 @@
         </nav>
 
         {{-- Right side --}}
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-2 shrink-0 {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:gap-1' : '' }}">
             @auth
-                <a href="{{ route('dashboard') }}"
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-lime-100 border border-lime-500 text-lime-900">
-                    <span class="material-symbols-outlined text-[16px]">eco</span>
-                    <span class="font-mono text-sm font-semibold">
-                        {{ number_format(auth()->user()->profile?->points_balance ?? 0) }} pts
-                    </span>
-                </a>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit"
-                            class="px-3 py-1.5 rounded-full border border-zinc-200 bg-white text-sm font-semibold hover:bg-zinc-100">
-                        Logout
+                @if(auth()->user()->isAdmin())
+                <a href="{{ route('admin.dashboard') }}" class="hidden sm:inline px-3 py-1.5 rounded-full border border-zinc-200 text-sm font-semibold hover:bg-zinc-100">{{ __('ui.admin') }}</a>
+                @endif
+                @if(auth()->user()->role === 'user')
+                    <a href="{{ route('user.wallet') }}"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-lime-100 border border-lime-500 text-lime-900 {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:p-1.5 max-[360px]:hidden' : '' }}">
+                        <span class="material-symbols-outlined text-[16px]">eco</span>
+                        <span class="font-mono text-sm font-semibold {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:hidden' : '' }}">{{ number_format(auth()->user()->profile?->points_balance ?? 0) }} {{ __('ui.points_short') }}</span>
+                    </a>
+                @endif
+                <div class="relative">
+                    <button id="profile-menu-button" type="button" aria-expanded="false" aria-haspopup="menu"
+                            class="profile-avatar grid h-10 w-10 place-items-center rounded-full bg-gray-900 text-sm font-bold text-lime-300 ring-2 ring-white ring-offset-1 ring-offset-zinc-200 {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:h-8 max-[480px]:w-8' : '' }}">
+                        {{ strtoupper(substr(auth()->user()->name,0,1)) }}
                     </button>
-                </form>
+                    <div id="profile-menu" role="menu" class="profile-menu absolute right-0 top-12 hidden w-64 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-2 shadow-2xl">
+                        <div class="px-3 py-3"><p class="font-bold">{{ auth()->user()->name }}</p><p class="mt-1 text-xs text-zinc-500">{{ auth()->user()->email }}</p></div>
+                        <div class="h-px bg-zinc-100"></div>
+                        @if(auth()->user()->role === 'user')
+                            <a role="menuitem" href="{{ route('user.profile.edit') }}" class="profile-menu-item"><span class="material-symbols-outlined">person</span><span>{{ __('ui.view_profile') }}</span></a>
+                            <a role="menuitem" href="{{ route('user.wallet') }}" class="profile-menu-item"><span class="material-symbols-outlined">account_balance_wallet</span><span>{{ __('ui.eco_wallet') }} · {{ number_format(auth()->user()->profile?->points_balance ?? 0) }} {{ __('ui.points_short') }}</span></a>
+                            <a role="menuitem" href="{{ route('community') }}" class="profile-menu-item"><span class="material-symbols-outlined">groups</span><span>{{ __('ui.community') }}</span></a>
+                            <a role="menuitem" href="{{ route('user.notifications') }}" class="profile-menu-item"><span class="material-symbols-outlined">notifications</span><span>{{ __('ui.notifications') }}</span></a>
+                        @elseif(auth()->user()->role === 'admin')
+                            <a role="menuitem" href="{{ route('admin.dashboard') }}" class="profile-menu-item"><span class="material-symbols-outlined">admin_panel_settings</span><span>{{ __('ui.admin_dashboard') }}</span></a>
+                        @else
+                            <a role="menuitem" href="{{ route('technician.dashboard') }}" class="profile-menu-item"><span class="material-symbols-outlined">build</span><span>{{ __('ui.technician_dashboard') }}</span></a>
+                        @endif
+                        <div class="h-px bg-zinc-100"></div>
+                        <form method="POST" action="{{ route('logout') }}">@csrf
+                            <button role="menuitem" type="submit" class="profile-menu-item w-full text-left text-red-600"><span class="material-symbols-outlined">logout</span><span>{{ __('ui.logout') }}</span></button>
+                        </form>
+                    </div>
+                </div>
             @else
-                <a href="{{ route('login') }}" class="hidden sm:inline px-3 py-1.5 text-sm font-semibold hover:underline">Login</a>
+                <a href="{{ route('login') }}" class="hidden sm:inline px-3 py-1.5 text-sm font-semibold hover:underline">{{ __('ui.login') }}</a>
                 <a href="{{ route('register') }}"
-                   class="px-4 py-2 rounded-full bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700">
-                    Get started
+                   class="hidden sm:inline-flex px-4 py-2 rounded-full bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700">
+                    {{ __('ui.get_started') }}
                 </a>
             @endauth
 
-            <button id="nav-toggle" type="button" aria-label="Toggle menu"
-                    class="lg:hidden w-9 h-9 rounded-lg border border-zinc-200 bg-white flex items-center justify-center">
+            <button id="nav-toggle" type="button" aria-label="{{ __('ui.toggle_menu') }}"
+                    class="lg:hidden w-9 h-9 rounded-lg border border-zinc-200 bg-white flex items-center justify-center {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:h-8 max-[480px]:w-8' : '' }}">
                 <span class="material-symbols-outlined text-[20px]">menu</span>
             </button>
+            <form method="POST" action="{{ route('preferences.update') }}" class="inline-flex">@csrf
+                <input type="hidden" name="locale" value="{{ $currentLocale === 'ar' ? 'en' : 'ar' }}">
+                <button type="submit" class="rounded-full border border-zinc-200 px-2.5 py-1.5 text-xs font-bold {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:px-1' : '' }}" aria-label="{{ __('ui.language') }}">{{ $currentLocale === 'ar' ? 'EN' : 'عربي' }}</button>
+            </form>
+            <form method="POST" action="{{ route('preferences.update') }}" class="inline-flex">@csrf
+                <input type="hidden" name="theme" value="{{ $currentTheme === 'dark' ? 'light' : 'dark' }}">
+                <button type="submit" class="grid h-9 w-9 place-items-center rounded-full border border-zinc-200 {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:h-8 max-[480px]:w-8' : '' }}" aria-label="{{ __('ui.theme') }}">
+                    <span class="material-symbols-outlined text-[18px]">{{ $currentTheme === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
+                </button>
+            </form>
         </div>
     </div>
 
@@ -106,21 +126,112 @@
                     {{ $label }}
                 </a>
             @endforeach
+            @guest
+                <a href="{{ route('login') }}" class="px-3 py-2 rounded-lg bg-white border border-zinc-200 text-sm font-semibold text-center">{{ __('ui.login') }}</a>
+                <a href="{{ route('register') }}" class="px-3 py-2 rounded-lg bg-white border border-zinc-200 text-sm font-semibold text-center">{{ __('ui.get_started') }}</a>
+            @endguest
         </div>
     </div>
 </header>
 
-<main>
+<main id="reloop-page-content">
     @yield('content')
 </main>
 
-<footer class="site-footer"><div class="footer-glow" aria-hidden="true"></div><div class="max-w-7xl mx-auto px-4 lg:px-6"><div class="footer-banner"><div><span class="footer-eyebrow">MAKE YOUR NEXT MOVE COUNT</span><h2>Give good tech<br><span>another round.</span></h2></div><a class="footer-cta" href="{{ auth()->check() ? route('dashboard') : route('register') }}">Start your loop <span aria-hidden="true">↗</span></a></div><div class="footer-main"><div class="footer-brand"><a href="{{ route('home') }}" class="footer-logo"><span class="brand-mark" aria-hidden="true"><span class="material-symbols-outlined">autorenew</span><i></i></span><span class="brand-stack"><span class="brand-wordmark">RELOOP<span class="brand-star" aria-hidden="true">✦</span></span><span class="brand-tagline">TECH IN CIRCULATION</span></span></a><p>Good for your wallet.<br>Better for the world.</p></div><div class="footer-column"><h3>Explore</h3><a href="{{ url('/') }}">Home</a><a href="{{ url('/inspect') }}">AI Studio</a><a href="{{ url('/marketplace') }}">Marketplace</a><a href="{{ url('/rewards') }}">Eco Wallet</a></div><div class="footer-column"><h3>Get involved</h3><a href="{{ url('/locations') }}">Drop-off hubs</a><a href="{{ url('/about') }}">Our mission</a><a href="{{ route('register') }}">Join the community</a></div><div class="footer-note"><span class="footer-orbit"><span class="material-symbols-outlined">cycle</span></span><p>Keep tech moving.<br><strong>Keep value alive.</strong></p></div></div><div class="footer-bottom"><span>&copy; {{ date('Y') }} ReLoop. Made for a more circular future.</span><span class="footer-motto">SCAN <b>·</b> RELOOP <b>·</b> REWARD</span><a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Back to top ↑</a></div></div></footer>
+<footer class="site-footer">
+    <div class="footer-glow" aria-hidden="true"></div>
+    <div class="max-w-7xl mx-auto px-4 lg:px-6">
+        <div class="footer-banner">
+            <div><span class="footer-eyebrow">{{ __('ui.footer_cta_eyebrow') }}</span><h2>{{ __('ui.footer_cta_title') }}</h2></div>
+            <a class="footer-cta" href="{{ auth()->check() ? route('dashboard') : route('register') }}">{{ __('ui.start_your_loop') }} <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="footer-main">
+            <div class="footer-brand">
+                <a href="{{ route('home') }}" class="footer-logo" aria-label="{{ __('ui.brand_home') }}">
+                    <span class="brand-mark" aria-hidden="true"><span class="material-symbols-outlined">autorenew</span><i></i></span>
+                    <span class="brand-stack"><span class="brand-wordmark">RELOOP<span class="brand-star" aria-hidden="true">✦</span></span><span class="brand-tagline">TECH IN CIRCULATION</span></span>
+                </a>
+                <p>{{ __('ui.footer_tagline') }}</p>
+            </div>
+            <div class="footer-column">
+                <h3>{{ __('ui.explore') }}</h3>
+                <a href="{{ route('home') }}">{{ __('ui.home') }}</a>
+                <a href="{{ route('inspect') }}">{{ __('ui.ai_studio') }}</a>
+                <a href="{{ route('marketplace') }}">{{ __('ui.marketplace') }}</a>
+                <a href="{{ route('rewards') }}">{{ __('ui.eco_wallet') }}</a>
+            </div>
+            <div class="footer-column">
+                <h3>{{ __('ui.get_involved') }}</h3>
+                <a href="{{ route('locations') }}">{{ __('ui.drop_off_hubs') }}</a>
+                <a href="{{ route('about') }}">{{ __('ui.our_mission') }}</a>
+                <a href="{{ route('register') }}">{{ __('ui.join_community') }}</a>
+            </div>
+            <div class="footer-note"><span class="footer-orbit"><span class="material-symbols-outlined">cycle</span></span><p>{{ __('ui.keep_tech_moving') }}</p></div>
+        </div>
+        <div class="footer-bottom">
+            <span>&copy; {{ date('Y') }} RELOOP</span>
+            <span class="footer-motto">SCAN <b>·</b> RELOOP <b>·</b> REWARD</span>
+            <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">{{ __('ui.back_to_top') }} ↑</a>
+        </div>
+    </div>
+</footer>
 
 <script>
+    const validationErrorKeys = @json($errors->getBag('default')->keys());
+    const normalizeFieldName = (name) => name
+        .replace(/\[\]/g, '')
+        .replace(/\[([^\]]+)\]/g, '.$1')
+        .replace(/^\.+|\.+$/g, '');
+    const formFields = document.querySelectorAll('input[name], select[name], textarea[name]');
+
+    formFields.forEach((field) => {
+        if (field instanceof HTMLInputElement && field.type === 'hidden') return;
+
+        const name = normalizeFieldName(field.name);
+        const hasError = validationErrorKeys.some((key) => (
+            key === name || key.startsWith(`${name}.`) || name.startsWith(`${key}.`)
+        ));
+
+        if (hasError) field.setAttribute('aria-invalid', 'true');
+    });
+
+    document.addEventListener('invalid', (event) => {
+        const field = event.target;
+        if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) {
+            if (field.type !== 'hidden') field.setAttribute('aria-invalid', 'true');
+        }
+    }, true);
+
+    const clearResolvedFieldError = (event) => {
+        const field = event.target;
+        if (
+            (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)
+            && field.type !== 'hidden'
+            && field.checkValidity()
+        ) {
+            field.removeAttribute('aria-invalid');
+        }
+    };
+
+    document.addEventListener('input', clearResolvedFieldError, true);
+    document.addEventListener('change', clearResolvedFieldError, true);
+
     // Mobile menu toggle
     document.getElementById('nav-toggle')?.addEventListener('click', () => {
         document.getElementById('mobile-nav')?.classList.toggle('hidden');
     });
+    const profileButton=document.getElementById('profile-menu-button');
+    const profileMenu=document.getElementById('profile-menu');
+    profileButton?.addEventListener('click',function(event){
+        event.stopPropagation();
+        profileMenu.classList.toggle('hidden');
+        profileButton.setAttribute('aria-expanded',profileMenu.classList.contains('hidden')?'false':'true');
+    });
+    document.addEventListener('click',function(event){
+        if(profileMenu&&!profileMenu.contains(event.target)) profileMenu.classList.add('hidden');
+    });
+    document.addEventListener('keydown',function(event){if(event.key==='Escape')profileMenu?.classList.add('hidden')});
+
 </script>
 @stack('scripts')
 </body>

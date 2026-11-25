@@ -3,14 +3,16 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Order extends Model
 {
+    use HasFactory;
     protected $fillable = [
         'order_number', 'user_id', 'product_id', 'quantity', 'unit_price',
-        'discount_percent', 'points_used', 'total', 'status', 'shipping_address',
+        'seller_id','discount_percent','points_used','total','status','shipping_address','payment_provider','payment_reference',
     ];
 
     protected $casts = [
@@ -26,6 +28,11 @@ class Order extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'seller_id');
     }
 
     public function pointTransactions(): MorphMany

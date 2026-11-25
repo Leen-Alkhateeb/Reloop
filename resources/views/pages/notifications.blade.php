@@ -1,0 +1,5 @@
+@extends('layouts.app')
+@section('title',__('ui.notifications'))
+@section('content')
+<section class="max-w-4xl mx-auto px-4 py-12"><span class="section-kicker">{{ __('ui.activity') }}</span><h1 class="mt-2 text-4xl font-bold">{{ __('ui.notifications') }}</h1>
+@if($notifications->count())<div class="mt-7 space-y-3">@foreach($notifications as $notification)<form method="POST" action="{{ route('user.notifications.read',$notification->id) }}">@csrf<button class="w-full text-start rounded-2xl border border-zinc-200 bg-white p-5 {{ $notification->read_at?'':'border-lime-400' }}"><strong>{{ $notification->data['title'] ?? __('ui.notification') }}</strong><p class="mt-1 text-sm text-zinc-600">{{ $notification->data['body'] ?? '' }}</p><small class="mt-2 block text-zinc-400">{{ $notification->created_at->diffForHumans() }}</small></button></form>@endforeach</div>{{ $notifications->links() }}@else<div class="mt-7 rounded-2xl border border-dashed p-10 text-center text-zinc-500">{{ __('ui.all_caught_up') }}</div>@endif</section>@endsection

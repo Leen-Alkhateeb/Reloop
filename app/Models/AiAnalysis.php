@@ -12,7 +12,7 @@ class AiAnalysis extends Model
     protected $fillable = [
         'submission_id', 'detected_item', 'suggested_category_id', 'confidence',
         'detected_condition', 'suggested_points', 'recommendation',
-        'summary', 'raw_response', 'model',
+        'summary', 'raw_response', 'model', 'provider',
     ];
 
     protected $casts = [

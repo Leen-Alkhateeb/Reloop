@@ -7,6 +7,190 @@
 @source "../**/*.vue";
 
 @theme {
+    --color-surface: #FAFAFC;
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Wix Madefor Display', sans-serif;
+    --font-body: 'Instrument Sans', sans-serif;
+    --font-mono: 'Source Code Pro', monospace;
+}
+
+@layer base {
+    :root {
+        color-scheme: light;
+        --reloop-field-background: #ffffff;
+        --reloop-field-text: #101c32;
+        --reloop-field-border: #d4d4d8;
+        --reloop-field-placeholder: #71717a;
+        --reloop-field-focus: #65a30d;
+        --reloop-field-focus-ring: rgba(16, 28, 50, 0.58);
+        --reloop-field-error: #b91c1c;
+        --reloop-field-disabled-background: #f4f4f5;
+        --reloop-field-disabled-text: #71717a;
+        --reloop-field-file-button-background: #101c32;
+        --reloop-field-file-button-text: #ffffff;
+        --reloop-field-accent: #65a30d;
+    }
+
+    html[data-theme="dark"] {
+        color-scheme: dark;
+        --reloop-field-background: #151b25;
+        --reloop-field-text: #eef2f7;
+        --reloop-field-border: #465366;
+        --reloop-field-placeholder: #9aa8b8;
+        --reloop-field-focus: #bef264;
+        --reloop-field-focus-ring: rgba(190, 242, 100, 0.55);
+        --reloop-field-error: #fca5a5;
+        --reloop-field-disabled-background: #202a35;
+        --reloop-field-disabled-text: #b7c1ce;
+        --reloop-field-file-button-background: #bef264;
+        --reloop-field-file-button-text: #101c32;
+        --reloop-field-accent: #bef264;
+    }
+
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]):not([type="range"]):not([type="color"]),
+    select,
+    textarea {
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 100%;
+        border: 1px solid var(--reloop-field-border);
+        border-radius: 0.75rem;
+        padding-block: 0.625rem;
+        padding-inline: 0.875rem;
+        color: var(--reloop-field-text);
+        background-color: var(--reloop-field-background);
+        font: inherit;
+        line-height: 1.5;
+        text-align: start;
+        direction: inherit;
+        outline: none;
+        transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+    }
+
+    textarea {
+        min-height: 5.5rem;
+        resize: vertical;
+    }
+
+    input[type="file"] {
+        box-sizing: border-box;
+        max-width: 100%;
+        border: 1px solid var(--reloop-field-border);
+        border-radius: 0.75rem;
+        padding: 0.25rem;
+        color: var(--reloop-field-text);
+        background-color: var(--reloop-field-background);
+        font: inherit;
+        line-height: 1.5;
+        direction: inherit;
+    }
+
+    input[type="file"]::file-selector-button {
+        margin-inline-end: 0.75rem;
+        border: 0;
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.75rem;
+        color: var(--reloop-field-file-button-text);
+        background-color: var(--reloop-field-file-button-background);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    input[type="checkbox"],
+    input[type="radio"] {
+        box-sizing: border-box;
+        width: 1rem;
+        height: 1rem;
+        margin: 0;
+        padding: 0;
+        accent-color: var(--reloop-field-accent);
+        vertical-align: middle;
+    }
+
+    input[type="range"] {
+        max-width: 100%;
+        accent-color: var(--reloop-field-accent);
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+        color: var(--reloop-field-placeholder);
+        opacity: 1;
+    }
+
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    input:-webkit-autofill:active,
+    input:autofill,
+    input:autofill:hover,
+    input:autofill:focus,
+    input:autofill:active {
+        -webkit-text-fill-color: var(--reloop-field-text) !important;
+        caret-color: var(--reloop-field-text);
+        background-color: var(--reloop-field-background) !important;
+        -webkit-box-shadow: 0 0 0 1000px var(--reloop-field-background) inset !important;
+        box-shadow: 0 0 0 1000px var(--reloop-field-background) inset !important;
+        transition: background-color 9999s ease-out 0s;
+    }
+
+    html[dir="rtl"] input[type="email"],
+    html[dir="rtl"] input[type="url"],
+    html[dir="rtl"] input[type="tel"],
+    html[dir="rtl"] input[type="number"] {
+        direction: ltr !important;
+        text-align: left !important;
+    }
+}
+
+@layer utilities {
+    :where(
+        input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+        select,
+        textarea
+    ):focus-visible,
+    input[type="checkbox"]:focus-visible,
+    input[type="radio"]:focus-visible,
+    input[type="file"]:focus-visible {
+        outline: 3px solid var(--reloop-field-focus-ring) !important;
+        outline-offset: 2px !important;
+    }
+
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]):not([type="range"]):not([type="color"]):focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+        border-color: var(--reloop-field-focus);
+    }
+
+    input[aria-invalid="true"],
+    select[aria-invalid="true"],
+    textarea[aria-invalid="true"],
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]):not([type="range"]):not([type="color"]):user-invalid,
+    select:user-invalid,
+    textarea:user-invalid {
+        border-color: var(--reloop-field-error);
+    }
+
+    input:disabled,
+    select:disabled,
+    textarea:disabled {
+        color: var(--reloop-field-disabled-text);
+        background-color: var(--reloop-field-disabled-background);
+        border-color: var(--reloop-field-border);
+        cursor: not-allowed;
+        opacity: 1;
+    }
+
+    input[type="checkbox"]:disabled,
+    input[type="radio"]:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
+
+    input[type="file"]:disabled::file-selector-button {
+        cursor: not-allowed;
+        opacity: 0.65;
+    }
 }

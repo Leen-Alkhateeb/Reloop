@@ -36,11 +36,15 @@ class LoginController extends Controller
 
         if (! $attempt) {
             return back()
-                ->withErrors(['email' => 'Invalid credentials or account deactivated.'])
+                ->withErrors(['email' => __('ui.invalid_credentials')])
                 ->onlyInput('email');
         }
 
         $request->session()->regenerate();
+
+        if (! $request->user()->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice')->with('warning', __('ui.verify_email_warning'));
+        }
 
         return redirect()->intended(route('dashboard'));
     }

@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -32,7 +33,14 @@ class RegisterController extends Controller
         ]);
 
         // Role defaults to "user"; the profile is created automatically (User::booted)
-        $user = User::create($data);
+        $user = User::create([...$data, 'role' => 'user', 'is_active' => true]);
+        $locale = $request->session()->get('locale', config('app.locale'));
+        $theme = $request->session()->get('theme', 'light');
+        $user->profile()->update([
+            'locale' => in_array($locale, ['en', 'ar'], true) ? $locale : config('app.locale'),
+            'theme' => in_array($theme, ['light', 'dark'], true) ? $theme : 'light',
+        ]);
+        event(new Registered($user));
 
         Auth::login($user);
         $request->session()->regenerate();
