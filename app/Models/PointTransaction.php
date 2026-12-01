@@ -14,6 +14,7 @@ class PointTransaction extends Model
     protected $fillable = [
         'user_id', 'type', 'points', 'balance_after',
         'reference_type', 'reference_id', 'description',
+        'request_key',
     ];
 
     protected static function booted(): void

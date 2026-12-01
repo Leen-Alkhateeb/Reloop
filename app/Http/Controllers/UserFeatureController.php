@@ -293,17 +293,51 @@ class UserFeatureController extends Controller
     }
 
     public function wallet(){ $u=auth()->user(); return view('pages.wallet',['profile'=>$u->profile,'transactions'=>$u->pointTransactions()->latest()->paginate(15),'rewards'=>Reward::active()->when(true,fn($q)=>$q)->paginate(12)]); }
-    public function rewardRedeem(Request $r,Reward $reward)
+    public function rewardRedeem(Request $request, Reward $reward)
     {
-        abort_unless($reward->is_active,422,__('ui.reward_unavailable'));
-        DB::transaction(function()use($reward,$r){
-            $profile=auth()->user()->profile()->lockForUpdate()->first();
-            abort_if($profile->points_balance<$reward->points_cost,422,__('ui.insufficient_points'));
-            if($reward->stock!==null){$reward=Reward::whereKey($reward->id)->lockForUpdate()->first();abort_if($reward->stock<1,422,__('ui.reward_out_of_stock'));$reward->decrement('stock');}
-            $profile->decrement('points_balance',$reward->points_cost);
-            auth()->user()->pointTransactions()->create(['type'=>'redeemed','points'=>-$reward->points_cost,'balance_after'=>$profile->fresh()->points_balance,'reference_type'=>Reward::class,'reference_id'=>$reward->id,'description'=>'Redeemed '.$reward->name]);
-        });
-        return back()->with('status',__('ui.reward_redeemed'));
+        $validated = $request->validate(['request_key' => ['required', 'uuid']]);
+        $user = $request->user();
+
+        DB::transaction(function () use ($reward, $user, $validated): void {
+            $profile = $user->profile()->lockForUpdate()->firstOrFail();
+            $duplicate = $user->pointTransactions()->where('request_key', $validated['request_key'])->first();
+            if ($duplicate) {
+                if ($duplicate->reference_type !== Reward::class || (int) $duplicate->reference_id !== (int) $reward->id) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['redeem' => __('ui.reward_unavailable')]);
+                }
+                return;
+            }
+
+            $lockedReward = Reward::query()->whereKey($reward->id)->lockForUpdate()->firstOrFail();
+            if (!$lockedReward->is_active || (int) $lockedReward->points_cost < 1) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['redeem' => __('ui.reward_unavailable')]);
+            }
+            if ($lockedReward->stock !== null && $lockedReward->stock < 1) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['redeem' => __('ui.reward_out_of_stock')]);
+            }
+            if ($profile->points_balance < $lockedReward->points_cost) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['redeem' => __('ui.insufficient_points')]);
+            }
+
+            $profile->points_balance -= $lockedReward->points_cost;
+            $profile->save();
+            if ($lockedReward->stock !== null) {
+                $lockedReward->stock -= 1;
+                $lockedReward->save();
+            }
+
+            $user->pointTransactions()->create([
+                'type' => 'redeemed',
+                'points' => -$lockedReward->points_cost,
+                'balance_after' => $profile->points_balance,
+                'reference_type' => Reward::class,
+                'reference_id' => $lockedReward->id,
+                'request_key' => $validated['request_key'],
+                'description' => 'Redeemed '.$lockedReward->name,
+            ]);
+        }, 3);
+
+        return back()->with('status', __('ui.reward_redeemed'));
     }
 
     public function sendFriend(Request $r)
