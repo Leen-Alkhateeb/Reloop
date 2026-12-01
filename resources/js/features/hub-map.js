@@ -4,6 +4,10 @@ const statusElement = panel?.querySelector('[data-hub-location-status]');
 const locationButton = panel?.querySelector('[data-use-my-location]');
 const searchInput = document.querySelector('[data-hub-search]');
 const searchEmpty = document.querySelector('[data-hub-search-empty]');
+const cityFilter = document.querySelector('[data-hub-city-filter]');
+const openFilter = document.querySelector('[data-hub-open-filter]');
+const mapPanel = document.querySelector('[data-hub-map-panel-view]');
+const listPanel = document.querySelector('[data-hub-list-panel]');
 
 if (panel && mapElement && statusElement && locationButton) {
     const hubs = JSON.parse(mapElement.dataset.hubs || '[]');
@@ -14,16 +18,48 @@ if (panel && mapElement && statusElement && locationButton) {
     let userMarker;
     let pendingPosition;
 
+    const dayIndex = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+    const openAt = (schedule, now = new Date()) => {
+        const match = schedule?.match(/(Sun|Mon|Tue|Wed|Thu|Fri|Sat)(?:\s*[-–]\s*(Sun|Mon|Tue|Wed|Thu|Fri|Sat))?\s+(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/i);
+        if (!match) return null;
+        const startDay = dayIndex[match[1].slice(0, 3).toLowerCase()];
+        const endDay = dayIndex[(match[2] || match[1]).slice(0, 3).toLowerCase()];
+        const day = now.getDay();
+        const dayMatches = startDay <= endDay ? day >= startDay && day <= endDay : day >= startDay || day <= endDay;
+        const toMinutes = (value) => { const [hour, minute] = value.split(':').map(Number); return hour * 60 + minute; };
+        const current = now.getHours() * 60 + now.getMinutes();
+        const from = toMinutes(match[3]);
+        const until = toMinutes(match[4]);
+        return dayMatches && (from <= until ? current >= from && current < until : current >= from || current < until);
+    };
+
+    const cityNames = [...new Set(cards.map((card) => card.dataset.hubCity).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    cityNames.forEach((city) => {
+        const option = document.createElement('option'); option.value = city.toLocaleLowerCase(); option.textContent = city; cityFilter?.append(option);
+    });
+    cards.forEach((card) => {
+        const badge = card.querySelector('[data-hub-open-status]');
+        const isOpen = openAt(card.dataset.hubHours);
+        card.dataset.isOpen = isOpen === null ? 'unknown' : String(isOpen);
+        if (badge) {
+            badge.textContent = isOpen === null ? 'Hours unavailable' : isOpen ? 'Open now' : 'Closed';
+            badge.classList.add(isOpen ? 'is-open' : isOpen === false ? 'is-closed' : 'is-unknown');
+        }
+    });
+
     const showStatus = (message) => {
         statusElement.textContent = message;
     };
 
     const filterHubCards = () => {
         const query = searchInput?.value.trim().toLocaleLowerCase(document.documentElement.lang) || '';
+        const selectedCity = cityFilter?.value || '';
         let visibleCount = 0;
 
         cards.forEach((card) => {
-            const matches = card.textContent.toLocaleLowerCase(document.documentElement.lang).includes(query);
+            const matches = card.textContent.toLocaleLowerCase(document.documentElement.lang).includes(query)
+                && (!selectedCity || card.dataset.hubCity.toLocaleLowerCase() === selectedCity)
+                && (!openFilter?.checked || card.dataset.isOpen === 'true');
             card.hidden = !matches;
             visibleCount += Number(matches);
         });
@@ -145,6 +181,19 @@ if (panel && mapElement && statusElement && locationButton) {
     };
 
     searchInput?.addEventListener('input', filterHubCards);
+    cityFilter?.addEventListener('change', filterHubCards);
+    openFilter?.addEventListener('change', filterHubCards);
+    document.querySelectorAll('[data-hub-view]').forEach((button) => button.addEventListener('click', () => {
+        const showMap = button.dataset.hubView === 'map';
+        mapPanel?.classList.toggle('hidden', !showMap);
+        listPanel?.classList.toggle('hidden', showMap);
+        document.querySelectorAll('[data-hub-view]').forEach((toggle) => {
+            const active = toggle === button;
+            toggle.setAttribute('aria-pressed', String(active));
+            toggle.classList.toggle('is-active', active);
+        });
+        if (showMap && map) setTimeout(() => map.invalidateSize(), 0);
+    }));
 
     document.querySelectorAll('[data-hub-select]').forEach((button) => {
         button.addEventListener('click', () => showHub(button.dataset.hubSelect));

@@ -15,7 +15,7 @@ use Illuminate\View\View;
 
 class PlatformController extends Controller
 {
-    public function inspect(): View
+    public function inspect(Request $request): View
     {
         $categories=Category::active()->get();
         $hubs=CollectionPoint::active()->get();
@@ -23,6 +23,7 @@ class PlatformController extends Controller
         return view('pages.inspect',[
             'categories'=>$categories,
             'hubs'=>$hubs,
+            'selectedHubId'=>$request->query('hub'),
             'history'=>$history,
             'aiProvider'=>ucfirst((string)config('services.ai.provider')),
             'aiModel'=>(string)config('services.ai.model'),

@@ -7,7 +7,19 @@
         <h1 class="mt-2 text-4xl font-bold tracking-tight">{{ __('ui.drop_off_hubs') }}</h1>
     </div>
 
-    <section class="hub-map-panel mt-8 rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="hub-map-heading"
+    <div class="mt-7 flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-end sm:justify-between">
+        <div class="grid flex-1 gap-3 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
+            <label class="block text-sm font-semibold">{{ __('ui.search_hubs') }}<input id="hub-address-search" type="search" class="mt-1 w-full" data-hub-search placeholder="{{ __('ui.search_hubs_placeholder') }}"></label>
+            <label class="block text-sm font-semibold">City<select class="mt-1 w-full" data-hub-city-filter><option value="">All cities</option></select></label>
+            <label class="flex items-center gap-2 self-end rounded-xl border border-zinc-200 px-3 py-3 text-sm font-semibold"><input type="checkbox" data-hub-open-filter>Open now</label>
+        </div>
+        <div class="flex rounded-xl border border-zinc-200 bg-zinc-50 p-1" role="group" aria-label="Location view">
+            <button type="button" class="hub-view-toggle is-active" aria-pressed="true" data-hub-view="list">List</button>
+            <button type="button" class="hub-view-toggle" aria-pressed="false" data-hub-view="map">Map</button>
+        </div>
+    </div>
+
+    <section class="hub-map-panel mt-8 hidden rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="hub-map-heading" data-hub-map-panel-view
              data-hub-map-panel
              data-location-denied="{{ __('ui.location_permission_denied') }}"
              data-location-unavailable="{{ __('ui.location_unavailable') }}"
@@ -45,19 +57,14 @@
     </section>
 
     @if($hubs->count())
-        <div class="mt-8 max-w-xl">
-            <label for="hub-address-search" class="mb-1 block text-sm font-semibold">{{ __('ui.search_hubs') }}</label>
-            <input id="hub-address-search" type="search" class="w-full rounded-xl border-zinc-300" data-hub-search
-                   placeholder="{{ __('ui.search_hubs_placeholder') }}">
-        </div>
-        <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-hub-list>
+        <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-hub-list data-hub-list-panel>
             @foreach($hubs as $hub)
                 @php($hasVerifiedCoordinates = !$hub->is_demo && $hub->is_verified && $hub->latitude !== null && $hub->longitude !== null)
                 @php($destination = $hasVerifiedCoordinates ? $hub->latitude.','.$hub->longitude : $hub->address.', '.$hub->city.', Jordan')
                 @php($mapUrl = $hasVerifiedCoordinates
                     ? 'https://www.google.com/maps/dir/?api=1&destination='.rawurlencode($destination)
                     : 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($destination))
-                <article class="hub-card rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6" data-hub-card="{{ $hub->id }}" tabindex="-1"
+                <article class="hub-card rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6" data-hub-card="{{ $hub->id }}" data-hub-city="{{ $hub->city }}" data-hub-hours="{{ $hub->working_hours }}" tabindex="-1"
                          @if($hasVerifiedCoordinates) data-latitude="{{ $hub->latitude }}" data-longitude="{{ $hub->longitude }}" @endif>
                     <div class="flex items-start justify-between gap-3">
                         <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-lime-100 text-lime-800">
@@ -71,7 +78,7 @@
                     </div>
                     <span class="hub-nearest-label mt-3 hidden" data-hub-nearest>{{ __('ui.nearest_hub') }}</span>
 
-                    <h2 class="mt-4 text-xl font-bold">{{ $hub->name }}</h2>
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-2"><h2 class="text-xl font-bold">{{ $hub->name }}</h2><span class="hub-open-badge" data-hub-open-status>Checking hours</span></div>
                     <p class="mt-2 break-words text-sm leading-6 text-zinc-600">{{ $hub->address }}<br>{{ $hub->city }}, Jordan</p>
 
                     <dl class="mt-4 space-y-3 text-sm">
@@ -81,7 +88,7 @@
                         </div>
                         <div>
                             <dt class="font-semibold">{{ __('ui.phone') }}</dt>
-                            <dd class="mt-0.5 text-zinc-600">{{ $hub->phone ?: __('ui.not_listed') }}</dd>
+                            <dd class="mt-0.5 text-zinc-600">@if($hub->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $hub->phone) }}" class="underline decoration-zinc-300 underline-offset-2">{{ $hub->phone }}</a>@else{{ __('ui.not_listed') }}@endif</dd>
                         </div>
                         @if($hasVerifiedCoordinates)
                             <div>
@@ -92,6 +99,7 @@
                     </dl>
 
                     <div class="mt-5 flex flex-wrap gap-2">
+                        <a class="hub-directions-link" href="{{ route('inspect', ['hub' => $hub->id]) }}#inspection-form">Use this center</a>
                         @if($hasVerifiedCoordinates)
                             <button type="button" class="hub-map-select" data-hub-select="{{ $hub->id }}">{{ __('ui.show_on_map') }}</button>
                         @endif
@@ -105,7 +113,7 @@
                 </article>
             @endforeach
         </div>
-        <p class="mt-4 hidden text-sm text-zinc-600" data-hub-search-empty role="status">{{ __('ui.no_hubs_match_search') }}</p>
+        <p class="mt-4 hidden rounded-2xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-600" data-hub-search-empty role="status">{{ __('ui.no_hubs_match_search') }}</p>
     @else
         <div class="mt-8 rounded-2xl border border-dashed border-zinc-300 p-8 text-center text-zinc-600">
             {{ __('ui.no_active_hubs') }}

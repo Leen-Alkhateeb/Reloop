@@ -108,7 +108,7 @@
               <label class="block text-sm font-semibold text-gray-800">{{ __('ui.drop_off_hub') }}
                 <select name="collection_point_id" class="mt-1.5 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-3 text-gray-900 focus:border-lime-500 focus:ring-lime-500">
                   <option value="">{{ __('ui.not_selected') }}</option>
-                  @foreach($hubs as $hub)<option value="{{ $hub->id }}" @selected(old('collection_point_id') == $hub->id)>{{ $hub->name }} - {{ $hub->city }}</option>@endforeach
+                  @foreach($hubs as $hub)<option value="{{ $hub->id }}" @selected(old('collection_point_id', $selectedHubId ?? null) == $hub->id)>{{ $hub->name }} - {{ $hub->city }}</option>@endforeach
                 </select>
               </label>
             </div>
