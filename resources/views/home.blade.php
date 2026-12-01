@@ -7,7 +7,7 @@
 {{-- ================================================================= --}}
 {{-- HERO: flipping device cards                                       --}}
 {{-- ================================================================= --}}
-<section class="hero-fullbleed">
+<section class="hero-fullbleed home-creative">
     @php($firstSlide = $slides->first())
     <div class="hero-copy-band">
         <div class="hero-copy">
@@ -30,7 +30,8 @@
         <img class="hero-photo-layer" data-hero-layer="1" alt="" aria-hidden="true" decoding="async">
         <div class="hero-photo-shade" aria-hidden="true"></div>
     </div>
-
+    <div class="hero-orbit-art" aria-hidden="true"><span></span><i></i><b></b></div>
+    <div class="hero-float-card" aria-hidden="true"><span class="material-symbols-outlined">autorenew</span><div><strong>Keep good tech moving</strong><small>Give every device a next chapter</small></div><span class="hero-float-arrow">↗</span></div>
     
 </section>
 
@@ -52,6 +53,13 @@
                 </div>
             @endforeach
         </div>
+    </div>
+</section>
+
+<section class="home-benefits-section" data-reveal>
+    <div class="mx-auto grid max-w-7xl gap-10 px-4 py-20 lg:grid-cols-[.8fr_1.2fr] lg:px-6">
+        <div class="home-benefits-heading"><span class="section-kicker">A better loop</span><h2>Make room for what comes next.</h2><p>ReLoop makes it simple to pass useful technology forward, find value in what you no longer need, and keep more devices in circulation.</p><a href="{{ route('about') }}" class="home-inline-link">{{ __('ui.our_mission') }} <span aria-hidden="true">↗</span></a></div>
+        <div class="home-benefit-grid"><article><span class="material-symbols-outlined">verified_user</span><h3>Know what it’s worth</h3><p>Get a guided inspection and a clearer idea of your device’s next value.</p></article><article><span class="material-symbols-outlined">location_on</span><h3>Find a nearby drop-off</h3><p>Choose a collection point that fits your route and schedule.</p></article><article><span class="material-symbols-outlined">currency_exchange</span><h3>Turn reuse into rewards</h3><p>Earn points as your technology finds its next useful life.</p></article><article><span class="material-symbols-outlined">groups</span><h3>Keep it in the community</h3><p>Discover devices, share know-how, and make better tech choices together.</p></article></div>
     </div>
 </section>
 
@@ -131,6 +139,19 @@
         @endif
     </div>
 </section>
+
+<section class="home-impact-section" data-reveal aria-labelledby="home-impact-title">
+    <div class="mx-auto max-w-7xl px-4 py-16 lg:px-6">
+        <div class="home-impact-card"><div class="home-impact-copy"><span class="section-kicker">{{ __('ui.better_second_life') }}</span><h2 id="home-impact-title">Small handoffs. A lighter footprint.</h2><p>Every device that stays useful a little longer is a good step toward more thoughtful technology.</p><a href="{{ route('about') }}" class="home-inline-link">{{ __('ui.our_mission') }} <span aria-hidden="true">↗</span></a></div><div class="home-impact-metrics"><div><strong>{{ $slides->count() }}</strong><span>device categories</span></div><div><strong>{{ $hubCount }}</strong><span>active centers</span></div><span class="home-impact-stamp"><span class="material-symbols-outlined">eco</span> Better in circulation</span></div></div>
+    </div>
+</section>
+
+<section class="home-coverage-section" data-reveal>
+    <div class="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-16 lg:flex-row lg:items-center lg:justify-between lg:px-6"><div><span class="section-kicker">{{ __('ui.drop_off_network') }}</span><h2 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">A drop-off point, closer to your everyday.</h2><p class="mt-3 max-w-2xl text-zinc-600">Browse verified ReLoop centers, check hours, and get directions before you head out.</p></div><a href="{{ route('locations') }}" class="home-coverage-link"><span class="material-symbols-outlined">map</span>{{ __('ui.drop_off_hubs') }}<span aria-hidden="true">↗</span></a></div>
+    <div class="home-coverage-ribbon" aria-hidden="true"><span>REUSE</span><i>✳</i><span>REPAIR</span><i>✳</i><span>RECIRCULATE</span><i>✳</i><span>RELOOP</span><i>✳</i><span>REUSE</span></div>
+</section>
+
+<section class="home-final-cta" data-reveal><div class="mx-auto flex max-w-7xl flex-col items-start gap-7 px-4 py-16 sm:flex-row sm:items-center sm:justify-between lg:px-6"><div><span class="section-kicker">Ready when you are</span><h2 class="mt-2 text-3xl font-bold sm:text-4xl">Your next good loop starts here.</h2></div><a href="{{ auth()->check() ? route('dashboard') : route('register') }}" class="hero-primary">{{ __('ui.start_your_loop') }} <span aria-hidden="true">↗</span></a></div></section>
 @endsection
 
 @push('scripts')

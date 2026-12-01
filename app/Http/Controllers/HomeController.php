@@ -68,6 +68,7 @@ class HomeController extends Controller
             'slides' => $slides,
             'tiers' => config('rewards.tiers'),
             'hubs' => CollectionPoint::active()->take(3)->get(),
+            'hubCount' => CollectionPoint::active()->count(),
             'communityComments' => $communityComments,
         ]);
     }
