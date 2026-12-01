@@ -1,56 +1,36 @@
 @extends('layouts.app')
 @section('title', __('admin.dashboard'))
 @section('content')
-<section class="bg-zinc-50">
-    <div class="mx-auto min-h-[calc(100vh-64px)] max-w-[1440px]">
-        <div class="grid lg:grid-cols-[230px_minmax(0,1fr)]">
-            <aside class="border-b border-zinc-200 bg-white p-4 lg:min-h-[calc(100vh-64px)] lg:border-b-0 lg:border-r">
-                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 rounded-xl bg-gray-900 px-3 py-3 text-white">
-                    <span class="material-symbols-outlined text-lime-300">dashboard</span><strong>{{ __('admin.dashboard') }}</strong>
-                </a>
-                <nav class="mt-3 grid grid-cols-2 gap-1 lg:grid-cols-1">
-                    <a class="admin-nav" href="{{ route('admin.users') }}"><span class="material-symbols-outlined">group</span><span>{{ __('admin.users_roles') }}</span></a>
-                    <a class="admin-nav" href="{{ route('admin.inspections') }}"><span class="material-symbols-outlined">document_scanner</span><span>{{ __('admin.inspections') }}</span></a>
-                    <a class="admin-nav" href="{{ route('admin.orders') }}"><span class="material-symbols-outlined">receipt_long</span><span>{{ __('admin.orders_sales') }}</span></a>
-                    <a class="admin-nav" href="{{ route('admin.products') }}"><span class="material-symbols-outlined">devices</span><span>{{ __('admin.listings') }}</span></a>
-                    <a class="admin-nav" href="{{ route('admin.categories.index') }}"><span class="material-symbols-outlined">category</span><span>{{ __('admin.categories') }}</span></a>
-                    <a class="admin-nav" href="{{ route('admin.hubs.index') }}"><span class="material-symbols-outlined">location_on</span><span>{{ __('admin.drop_off_hubs') }}</span></a>
-                    <a class="admin-nav" href="{{ route('admin.rewards') }}"><span class="material-symbols-outlined">redeem</span><span>{{ __('admin.rewards') }}</span></a>
-                    <a class="admin-nav" href="{{ route('admin.reports') }}"><span class="material-symbols-outlined">flag</span><span>{{ __('admin.community_reports') }}</span></a>
-                </nav>
-            </aside>
-            <main class="p-4 sm:p-6 lg:p-8" data-admin-module="dashboard">
-                <div class="flex flex-wrap items-end justify-between gap-4">
-                    <div><span class="section-kicker">{{ __('admin.control') }}</span><h1 class="mt-2 text-3xl font-bold sm:text-4xl">{{ __('admin.dashboard') }}</h1></div>
-                    <a href="{{ route('home') }}" class="admin-back"><span class="material-symbols-outlined">open_in_new</span>{{ __('admin.view_site') }}</a>
-                </div>
-                <div class="mt-4" data-admin-message role="status" aria-live="polite"></div>
-                <div class="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" data-dashboard-stats aria-busy="true">
-                    @for($i = 0; $i < 8; $i++)
-                        <article class="admin-stat animate-pulse"><span class="h-4 w-24 rounded bg-zinc-200"></span><span class="h-8 w-16 rounded bg-zinc-200"></span></article>
-                    @endfor
-                </div>
-                <div class="mt-5 grid gap-4 md:grid-cols-3" data-dashboard-financial aria-busy="true">
-                    @for($i = 0; $i < 3; $i++)
-                        <article class="admin-money animate-pulse"><span class="h-4 w-28 rounded bg-zinc-200"></span><span class="h-6 w-36 rounded bg-zinc-200"></span></article>
-                    @endfor
-                </div>
-                <div class="mt-6 grid gap-5 xl:grid-cols-2">
-                    <section class="overflow-hidden rounded-2xl border border-zinc-200 bg-white">
-                        <div class="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
-                            <h2 class="font-bold">{{ __('admin.recent_inspections') }}</h2>
-                            <a class="text-sm font-bold text-lime-700" href="{{ route('admin.inspections') }}">{{ __('admin.view_all') }}</a>
-                        </div>
-                        <div class="divide-y divide-zinc-100" data-dashboard-inspections aria-busy="true"></div>
-                    </section>
-                    <section class="overflow-hidden rounded-2xl border border-zinc-200 bg-white">
-                        <div class="border-b border-zinc-100 px-5 py-4"><h2 class="font-bold">{{ __('admin.recent_activity') }}</h2></div>
-                        <div class="divide-y divide-zinc-100" data-dashboard-activity aria-busy="true"></div>
-                    </section>
-                </div>
-            </main>
+<div class="admin-shell" data-admin-shell>
+    <aside class="admin-sidebar" data-admin-sidebar aria-label="{{ __('admin.control') }}">
+        <div class="admin-sidebar-brand"><span class="material-symbols-outlined">admin_panel_settings</span><span data-sidebar-label>{{ __('admin.control') }}</span></div>
+        <p class="admin-nav-heading" data-sidebar-label>{{ __('admin.dashboard') }}</p>
+        <nav class="admin-nav-list">
+            <a href="{{ route('admin.dashboard') }}" class="admin-nav is-active" title="{{ __('admin.dashboard') }}"><span class="material-symbols-outlined">space_dashboard</span><span data-sidebar-label>{{ __('admin.dashboard') }}</span></a>
+        </nav>
+        <p class="admin-nav-heading" data-sidebar-label>{{ __('admin.control') }}</p>
+        <nav class="admin-nav-list">
+            <a class="admin-nav" href="{{ route('admin.users') }}" title="{{ __('admin.users_roles') }}"><span class="material-symbols-outlined">group</span><span data-sidebar-label>{{ __('admin.users_roles') }}</span></a>
+            <a class="admin-nav" href="{{ route('admin.inspections') }}" title="{{ __('admin.inspections') }}"><span class="material-symbols-outlined">document_scanner</span><span data-sidebar-label>{{ __('admin.inspections') }}</span></a>
+            <a class="admin-nav" href="{{ route('admin.orders') }}" title="{{ __('admin.orders_sales') }}"><span class="material-symbols-outlined">receipt_long</span><span data-sidebar-label>{{ __('admin.orders_sales') }}</span></a>
+            <a class="admin-nav" href="{{ route('admin.products') }}" title="{{ __('admin.listings') }}"><span class="material-symbols-outlined">devices</span><span data-sidebar-label>{{ __('admin.listings') }}</span></a>
+            <a class="admin-nav" href="{{ route('admin.categories.index') }}" title="{{ __('admin.categories') }}"><span class="material-symbols-outlined">category</span><span data-sidebar-label>{{ __('admin.categories') }}</span></a>
+            <a class="admin-nav" href="{{ route('admin.hubs.index') }}" title="{{ __('admin.drop_off_hubs') }}"><span class="material-symbols-outlined">location_on</span><span data-sidebar-label>{{ __('admin.drop_off_hubs') }}</span></a>
+            <a class="admin-nav" href="{{ route('admin.rewards') }}" title="{{ __('admin.rewards') }}"><span class="material-symbols-outlined">redeem</span><span data-sidebar-label>{{ __('admin.rewards') }}</span></a>
+            <a class="admin-nav" href="{{ route('admin.reports') }}" title="{{ __('admin.community_reports') }}"><span class="material-symbols-outlined">flag</span><span data-sidebar-label>{{ __('admin.community_reports') }}</span></a>
+        </nav>
+        <button type="button" class="admin-collapse" data-admin-collapse aria-label="Collapse sidebar"><span class="material-symbols-outlined">left_panel_close</span><span data-sidebar-label>Collapse</span></button>
+    </aside>
+    <main class="admin-main" data-admin-module="dashboard">
+        <div class="admin-topbar"><button type="button" class="admin-mobile-toggle" data-admin-mobile-toggle aria-label="Open navigation"><span class="material-symbols-outlined">menu</span></button><label class="admin-search"><span class="material-symbols-outlined">search</span><input type="search" placeholder="{{ __('admin.search') }}" aria-label="{{ __('admin.search') }}" data-admin-global-search><kbd>⌘ K</kbd></label><div class="admin-topbar-actions"><a href="{{ route('home') }}" class="admin-back"><span class="material-symbols-outlined">open_in_new</span>{{ __('admin.view_site') }}</a><a href="{{ route('user.notifications') }}" class="admin-icon-button" aria-label="{{ __('ui.notifications') }}"><span class="material-symbols-outlined">notifications</span></a><button class="admin-user-chip" type="button"><span class="admin-user-avatar">{{ strtoupper(substr(auth()->user()->name,0,1)) }}</span><span>{{ auth()->user()->name }}</span></button></div></div>
+        <div class="admin-content">
+            <div class="flex flex-wrap items-end justify-between gap-4"><div><span class="section-kicker">{{ __('admin.control') }}</span><h1 class="mt-2 text-3xl font-bold sm:text-4xl">{{ __('admin.dashboard') }}</h1><p class="mt-2 text-sm text-zinc-500">Your platform at a glance.</p></div><a href="{{ route('admin.inspections') }}" class="admin-primary-action"><span class="material-symbols-outlined">fact_check</span>{{ __('admin.inspections') }}</a></div>
+            <div class="mt-4" data-admin-message role="status" aria-live="polite"></div>
+            <div class="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-dashboard-stats aria-busy="true">@for($i = 0; $i < 4; $i++)<article class="admin-stat animate-pulse"><span class="h-4 w-24 rounded bg-zinc-200"></span><span class="h-8 w-16 rounded bg-zinc-200"></span></article>@endfor</div>
+            <div class="mt-5 grid gap-5 xl:grid-cols-[1.5fr_1fr]"><section class="admin-panel"><div class="admin-panel-heading"><div><h2>Platform overview</h2><p>Financial performance and completed sales</p></div><span class="admin-period-badge">All time</span></div><div class="admin-chart" aria-label="Sales overview"><div class="admin-chart-grid"><span>JOD</span><span>JOD</span><span>JOD</span><span>JOD</span></div><svg viewBox="0 0 720 190" role="img" aria-label="Sales trend illustration" preserveAspectRatio="none"><defs><linearGradient id="salesFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#84cc16" stop-opacity=".25"/><stop offset="1" stop-color="#84cc16" stop-opacity="0"/></linearGradient></defs><path d="M0 150 C70 140 70 111 140 120 S230 130 290 82 S380 100 435 70 S520 92 565 45 S650 58 720 18 V190 H0Z" fill="url(#salesFill)"/><path d="M0 150 C70 140 70 111 140 120 S230 130 290 82 S380 100 435 70 S520 92 565 45 S650 58 720 18" fill="none" stroke="#65a30d" stroke-width="3" vector-effect="non-scaling-stroke"/></svg></div><div class="admin-chart-foot"><span>Sales</span><strong data-dashboard-sales-total>—</strong></div></section><section class="admin-panel"><div class="admin-panel-heading"><div><h2>Financial summary</h2><p>Completed sales distribution</p></div></div><div class="space-y-4" data-dashboard-financial aria-busy="true">@for($i = 0; $i < 3; $i++)<article class="admin-money animate-pulse"><span class="h-4 w-28 rounded bg-zinc-200"></span><span class="h-6 w-36 rounded bg-zinc-200"></span></article>@endfor</div></section></div>
+            <div class="mt-5 grid gap-5 xl:grid-cols-2"><section class="admin-panel overflow-hidden p-0"><div class="admin-panel-heading border-b border-zinc-100 px-5 py-4"><div><h2>{{ __('admin.recent_inspections') }}</h2><p>Latest submissions awaiting review</p></div><a class="text-sm font-bold text-lime-700" href="{{ route('admin.inspections') }}">{{ __('admin.view_all') }}</a></div><div class="divide-y divide-zinc-100" data-dashboard-inspections aria-busy="true"></div></section><section class="admin-panel overflow-hidden p-0"><div class="admin-panel-heading border-b border-zinc-100 px-5 py-4"><div><h2>{{ __('admin.recent_activity') }}</h2><p>Recent changes by your team</p></div></div><div class="divide-y divide-zinc-100" data-dashboard-activity aria-busy="true"></div></section></div>
         </div>
-    </div>
-</section>
+    </main>
+</div>
 @include('admin.partials.api-config')
 @endsection

@@ -9,6 +9,24 @@ if (root && configElement) {
     const state = { page: 1, salesPage: 1, categoryOptions: null, items: new Map() };
     const message = root.querySelector('[data-admin-message]');
 
+    const shell = root.closest('[data-admin-shell]');
+    shell?.querySelector('[data-admin-collapse]')?.addEventListener('click', () => {
+        shell.classList.toggle('is-collapsed');
+        localStorage.setItem('reloop-admin-sidebar-collapsed', shell.classList.contains('is-collapsed') ? '1' : '0');
+    });
+    if (localStorage.getItem('reloop-admin-sidebar-collapsed') === '1') shell?.classList.add('is-collapsed');
+    shell?.querySelector('[data-admin-mobile-toggle]')?.addEventListener('click', () => shell.classList.toggle('is-mobile-open'));
+    const globalSearch = shell?.querySelector('[data-admin-global-search]');
+    globalSearch?.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && globalSearch.value.trim()) {
+            const target = root.querySelector('[data-admin-search]');
+            if (target) { target.value = globalSearch.value.trim(); root.querySelector('[data-admin-search-button]')?.click(); }
+        }
+    });
+    document.addEventListener('keydown', (event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); globalSearch?.focus(); }
+    });
+
     const escapeHtml = (value) => String(value ?? '')
         .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
@@ -353,6 +371,8 @@ if (root && configElement) {
                 [labels.seller_net, data.financial.seller_net],
             ].map(([title, value]) => `<article class="admin-money"><span>${escapeHtml(title)}</span><strong>${formatMoney(value)} JOD</strong></article>`).join('');
             financialTarget.setAttribute('aria-busy', 'false');
+            const salesTotal = root.querySelector('[data-dashboard-sales-total]');
+            if (salesTotal) salesTotal.textContent = `${formatMoney(data.financial.sales)} JOD`;
             inspectionsTarget.innerHTML = data.recent_inspections.length
                 ? data.recent_inspections.map((item) => `<article class="flex flex-wrap items-center justify-between gap-2 px-5 py-4 text-sm"><div><strong>${escapeHtml(item.user || '—')}</strong><span class="mx-2 text-zinc-400">·</span>${escapeHtml(item.title)}<p class="mt-1 text-xs text-zinc-500">${escapeHtml(item.category || '—')}</p></div><span class="admin-status">${escapeHtml(localizedStatus(item.status))}</span></article>`).join('')
                 : `<p class="px-5 py-8 text-center text-sm text-zinc-500">${escapeHtml(labels.no_inspections)}</p>`;
