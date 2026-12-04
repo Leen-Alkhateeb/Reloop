@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="190 70 360 200" fill="none">
+  <defs>
+    <linearGradient id="bus" x1="170" y1="100" x2="430" y2="225" gradientUnits="userSpaceOnUse"><stop stop-color="#C8EF91"/><stop offset="1" stop-color="#82B958"/></linearGradient>
+    <linearGradient id="glass" x1="234" y1="111" x2="374" y2="166" gradientUnits="userSpaceOnUse"><stop stop-color="#29463A"/><stop offset="1" stop-color="#567365"/></linearGradient>
+    <filter id="shadow" x="180" y="200" width="390" height="100" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="12"/></filter>
+  </defs>
+  <ellipse cx="370" cy="249" fill="#203326" opacity=".18" rx="160" ry="15" filter="url(#shadow)"/>
+  <!-- service van, placed below the repair video -->
+  <g id="service-van">
+  <path d="M173 117c0-13 10-23 23-23h184c13 0 24 11 24 24v103H173V117Z" fill="url(#bus)" stroke="#527D3E" stroke-width="4"/>
+  <path d="M404 143h39c7 0 13 4 16 10l23 47v21H404V143Z" fill="#A8D77B" stroke="#527D3E" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M416 153h23c4 0 7 2 9 6l13 27h-45v-33Z" fill="url(#glass)"/>
+  <path d="M199 108h49v44h-49v-44Zm60 0h49v44h-49v-44Zm60 0h40v44h-40v-44Z" fill="url(#glass)"/>
+  <path d="M199 173h185v43H199v-43Z" fill="#EFF8E7"/>
+  <path d="M212 187h20v20h-20v-20Z" rx="6" fill="#75A94E"/>
+  <path d="M217 197h10m-5-5v10" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="243" y="191" fill="#294333" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.2">RELOOP</text>
+  <text x="243" y="205" fill="#617A5E" font-family="Arial,sans-serif" font-size="8" font-weight="700" letter-spacing="1.5">DEVICE CARE</text>
+  <path d="M467 200h17v11h-17v-11Z" rx="3" fill="#F5D77C"/>
+  <path d="M172 213h310v11H172v-11Z" fill="#426344"/>
+  <g><circle cx="229" cy="224" r="29" fill="#26362D"/><circle cx="229" cy="224" r="15" fill="#D9E2D6"/><path d="M229 210v28m-14-14h28m-24-10 20 20m0-20-20 20" stroke="#778878" stroke-width="2.5"/><circle cx="229" cy="224" r="6" fill="#697A6A"/><animateTransform attributeName="transform" type="rotate" from="0 229 224" to="360 229 224" dur="1s" repeatCount="indefinite"/></g>
+  <g><circle cx="423" cy="224" r="29" fill="#26362D"/><circle cx="423" cy="224" r="15" fill="#D9E2D6"/><path d="M423 210v28m-14-14h28m-24-10 20 20m0-20-20 20" stroke="#778878" stroke-width="2.5"/><circle cx="423" cy="224" r="6" fill="#697A6A"/><animateTransform attributeName="transform" type="rotate" from="0 423 224" to="360 423 224" dur="1s" repeatCount="indefinite"/></g>
+  <animateTransform attributeName="transform" type="translate" values="-20 0; 45 0; 40 0" keyTimes="0; .78; 1" dur="1.7s" begin=".15s" calcMode="spline" keySplines=".2 .8 .2 1;.2 .8 .2 1" fill="freeze"/>
+  </g>
+</svg>

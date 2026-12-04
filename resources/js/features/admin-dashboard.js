@@ -1,32 +1,59 @@
 const root = document.querySelector('[data-admin-module]');
 const configElement = document.getElementById('admin-api-config');
 
+if (document.body.classList.contains('admin-area')) {
+    const preferenceKey = 'reloop-admin-sidebar-collapsed';
+    const adminShell = document.querySelector('[data-admin-shell]');
+    let isCollapsed = false;
+    try { isCollapsed = localStorage.getItem(preferenceKey) === 'true'; } catch { /* Storage can be unavailable in private browsing. */ }
+    const updateSidebarState = (collapsed) => {
+        isCollapsed = collapsed;
+        adminShell?.classList.toggle('is-collapsed', collapsed);
+        document.body.classList.toggle('admin-nav-collapsed', collapsed);
+        try { localStorage.setItem(preferenceKey, String(collapsed)); } catch { /* Keep the toggle usable without storage. */ }
+        document.querySelectorAll('[data-admin-collapse], [data-admin-global-collapse]').forEach((button) => {
+            button.setAttribute('aria-expanded', String(!collapsed));
+            button.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+            const icon = button.querySelector('.material-symbols-outlined');
+            if (icon) icon.textContent = collapsed ? 'left_panel_open' : 'left_panel_close';
+            const label = button.querySelector('[data-admin-collapse-label]');
+            if (label) label.textContent = collapsed ? 'Expand' : 'Collapse';
+        });
+    };
+    updateSidebarState(isCollapsed);
+    document.querySelectorAll('[data-admin-collapse], [data-admin-global-collapse]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            updateSidebarState(!isCollapsed);
+        });
+    });
+}
+
 if (root && configElement) {
     const config = JSON.parse(configElement.textContent);
     const { labels, paths } = config;
     const moduleName = root.dataset.adminModule;
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-    const state = { page: 1, salesPage: 1, categoryOptions: null, items: new Map() };
+    const state = { page: 1, salesPage: 1, categoryOptions: null, items: new Map(), mainLoading: false, salesLoading: false };
+    let adminPagerObserver = null;
+    const observeAdminPager = (selector) => {
+        const pager = root.querySelector(selector);
+        if (!pager || !adminPagerObserver) return;
+        adminPagerObserver.unobserve(pager);
+        if (pager.querySelector('[data-admin-page]:not(:disabled)')) adminPagerObserver.observe(pager);
+    };
     const message = root.querySelector('[data-admin-message]');
 
     const shell = root.closest('[data-admin-shell]');
-    shell?.querySelector('[data-admin-collapse]')?.addEventListener('click', () => {
-        shell.classList.toggle('is-collapsed');
-        localStorage.setItem('reloop-admin-sidebar-collapsed', shell.classList.contains('is-collapsed') ? '1' : '0');
-    });
-    if (localStorage.getItem('reloop-admin-sidebar-collapsed') === '1') shell?.classList.add('is-collapsed');
     shell?.querySelector('[data-admin-mobile-toggle]')?.addEventListener('click', () => shell.classList.toggle('is-mobile-open'));
     const globalSearch = shell?.querySelector('[data-admin-global-search]');
+    globalSearch?.addEventListener('input', () => globalSearch.closest('.admin-search')?.classList.toggle('has-value', Boolean(globalSearch.value.trim())));
     globalSearch?.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' && globalSearch.value.trim()) {
             const target = root.querySelector('[data-admin-search]');
             if (target) { target.value = globalSearch.value.trim(); root.querySelector('[data-admin-search-button]')?.click(); }
         }
     });
-    document.addEventListener('keydown', (event) => {
-        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); globalSearch?.focus(); }
-    });
-
     const escapeHtml = (value) => String(value ?? '')
         .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
@@ -41,6 +68,27 @@ if (root && configElement) {
             ? `rounded-xl border px-4 py-3 text-sm ${isError ? 'border-red-200 bg-red-50 text-red-800' : 'border-lime-200 bg-lime-50 text-lime-900'}`
             : '';
         target.setAttribute('role', isError ? 'alert' : 'status');
+    };
+
+    const confirmAdminDelete = (onConfirm) => {
+        let dialog = document.querySelector('[data-admin-delete-confirm]');
+        if (!dialog) {
+            dialog = document.createElement('dialog');
+            dialog.dataset.adminDeleteConfirm = '';
+            dialog.className = 'admin-delete-confirm';
+            dialog.innerHTML = '<div class="admin-delete-confirm__content"><span class="material-symbols-outlined" aria-hidden="true">delete_forever</span><h2></h2><p></p><div><button type="button" data-delete-cancel></button><button type="button" data-delete-confirm></button></div></div>';
+            document.body.append(dialog);
+        }
+        dialog.querySelector('h2').textContent = labels.delete;
+        dialog.querySelector('p').textContent = labels.confirm_delete;
+        dialog.querySelector('[data-delete-cancel]').textContent = labels.cancel;
+        dialog.querySelector('[data-delete-confirm]').textContent = labels.delete;
+        const accept = dialog.querySelector('[data-delete-confirm]');
+        const cancel = dialog.querySelector('[data-delete-cancel]');
+        const close = () => { dialog.close(); accept.onclick = null; cancel.onclick = null; };
+        cancel.onclick = close;
+        accept.onclick = async () => { close(); await onConfirm(); };
+        dialog.showModal();
     };
 
     const request = async (url, method = 'GET', body = null) => {
@@ -153,7 +201,6 @@ if (root && configElement) {
             { name: 'latitude', label: labels.latitude, type: 'number', min: -90, max: 90, step: '0.0000001' },
             { name: 'longitude', label: labels.longitude, type: 'number', min: -180, max: 180, step: '0.0000001' },
             { name: 'is_verified', label: labels.verified_hub, type: 'checkbox' },
-            { name: 'is_demo', label: labels.development_sample, type: 'checkbox' },
             { name: 'is_active', label: labels.active, type: 'checkbox' },
         ];
         if (kind === 'rewards') return [
@@ -273,11 +320,11 @@ if (root && configElement) {
     )).join('');
 
     const renderListings = (items) => items.map((item) => card(
-        `<div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="text-lg font-bold">${escapeHtml(item.localized_name)}</h2><p class="mt-1 text-sm text-zinc-500">${escapeHtml(item.category)} · ${escapeHtml(item.seller || labels.seller_id + ': —')}</p></div><span class="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-bold">${escapeHtml(localizedStatus(item.status))}</span></div><p class="mt-4 text-sm text-zinc-600">${escapeHtml(labels.price)}: ${formatMoney(item.price)} JOD · ${escapeHtml(labels.condition)}: ${escapeHtml(localizedCondition(item.condition))} · ${escapeHtml(labels.stock)}: ${item.stock}</p><p class="mt-1 text-xs text-zinc-500">${escapeHtml(labels.order)}: ${item.orders_count}</p><div class="mt-4 flex gap-2">${actionButton('edit', item.id, labels.edit)}${actionButton('delete', item.id, labels.delete, 'text-red-700')}</div>`
+        `${item.primary_image_url ? `<img src="${escapeHtml(item.primary_image_url)}" alt="${escapeHtml(item.localized_name)}" loading="lazy" decoding="async" class="admin-listing-thumb mb-4 w-full rounded-xl bg-zinc-100 object-cover">` : ''}<div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="text-lg font-bold">${escapeHtml(item.localized_name)}</h2><p class="mt-1 text-sm text-zinc-500">${escapeHtml(item.category)} · ${escapeHtml(item.seller || labels.seller_id + ': —')}</p></div><span class="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-bold">${escapeHtml(localizedStatus(item.status))}</span></div><p class="mt-4 text-sm text-zinc-600">${escapeHtml(labels.price)}: ${formatMoney(item.price)} JOD · ${escapeHtml(labels.condition)}: ${escapeHtml(localizedCondition(item.condition))} · ${escapeHtml(labels.stock)}: ${item.stock}</p><p class="mt-1 text-xs text-zinc-500">${escapeHtml(labels.order)}: ${item.orders_count}</p><div class="mt-4 flex gap-2">${actionButton('edit', item.id, labels.edit)}${actionButton('delete', item.id, labels.delete, 'text-red-700')}</div>`
     )).join('');
 
     const renderHubs = (items) => items.map((item) => card(
-        `<div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="text-lg font-bold">${escapeHtml(item.name)}</h2><p class="mt-1 text-sm text-zinc-600">${escapeHtml(item.address)}, ${escapeHtml(item.city)}</p></div><div class="flex flex-wrap justify-end gap-1"><span class="rounded-full bg-zinc-100 px-2 py-1 text-xs font-semibold">${escapeHtml(item.is_active ? labels.active : labels.inactive)}</span>${item.is_demo ? `<span class="rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold">${escapeHtml(labels.development_sample)}</span>` : ''}${item.is_verified ? `<span class="rounded-full bg-lime-100 px-2 py-1 text-xs font-semibold">${escapeHtml(labels.verified_hub)}</span>` : ''}</div></div><p class="mt-4 text-sm text-zinc-600">${escapeHtml(labels.opening_hours)}: ${escapeHtml(item.working_hours || '—')}</p><p class="mt-1 text-xs text-zinc-500">${escapeHtml(labels.latitude)}: ${escapeHtml(item.latitude || '—')} · ${escapeHtml(labels.longitude)}: ${escapeHtml(item.longitude || '—')}</p><div class="mt-4 flex gap-2">${actionButton('edit', item.id, labels.edit)}${actionButton('delete', item.id, labels.delete, 'text-red-700')}</div>`
+        `<div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="text-lg font-bold">${escapeHtml(item.name)}</h2><p class="mt-1 text-sm text-zinc-600">${escapeHtml(item.address)}, ${escapeHtml(item.city)}</p></div><div class="flex flex-wrap justify-end gap-1"><span class="rounded-full bg-zinc-100 px-2 py-1 text-xs font-semibold">${escapeHtml(item.is_active ? labels.active : labels.inactive)}</span>${item.is_verified ? `<span class="rounded-full bg-lime-100 px-2 py-1 text-xs font-semibold">${escapeHtml(labels.verified_hub)}</span>` : ''}</div></div><p class="mt-4 text-sm text-zinc-600">${escapeHtml(labels.opening_hours)}: ${escapeHtml(item.working_hours || '—')}</p><p class="mt-1 text-xs text-zinc-500">${escapeHtml(labels.latitude)}: ${escapeHtml(item.latitude || '—')} · ${escapeHtml(labels.longitude)}: ${escapeHtml(item.longitude || '—')}</p><div class="mt-4 flex gap-2">${actionButton('edit', item.id, labels.edit)}${actionButton('delete', item.id, labels.delete, 'text-red-700')}</div>`
     )).join('');
 
     const renderRewards = (items) => items.map((item) => card(
@@ -294,7 +341,7 @@ if (root && configElement) {
     }).join('');
 
     const renderUsers = (items) => items.map((item) => card(
-        `<div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="truncate text-lg font-bold">${escapeHtml(item.name)}</h2><p class="truncate text-sm text-zinc-600">${escapeHtml(item.email)}</p>${item.is_demo ? `<span class="mt-2 inline-flex rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold">${escapeHtml(labels.development_sample)}</span>` : ''}</div><span class="rounded-full px-2.5 py-1 text-xs font-bold ${item.is_active ? 'bg-lime-100 text-lime-900' : 'bg-zinc-100 text-zinc-600'}">${escapeHtml(item.is_active ? labels.active : labels.inactive)}</span></div><div class="mt-4 flex flex-wrap items-end gap-2"><label class="text-sm font-semibold">${escapeHtml(labels.role)}<select class="mt-1 block rounded-lg border-zinc-300" data-user-role="${item.id}">${Object.entries(labels.roles).map(([value, name]) => `<option value="${value}" ${item.role === value ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}</select></label><button type="button" class="rounded-lg border px-3 py-2 text-sm font-semibold" data-user-save-role="${item.id}">${escapeHtml(labels.save)}</button><button type="button" class="rounded-lg border px-3 py-2 text-sm font-semibold" data-user-toggle-active="${item.id}">${escapeHtml(item.is_active ? labels.deactivate : labels.activate)}</button></div>`
+        `<div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="truncate text-lg font-bold">${escapeHtml(item.name)}</h2><p class="truncate text-sm text-zinc-600">${escapeHtml(item.email)}</p></div><span class="rounded-full px-2.5 py-1 text-xs font-bold ${item.is_active ? 'bg-lime-100 text-lime-900' : 'bg-zinc-100 text-zinc-600'}">${escapeHtml(item.is_active ? labels.active : labels.inactive)}</span></div><div class="mt-4 flex flex-wrap items-end gap-2"><label class="text-sm font-semibold">${escapeHtml(labels.role)}<select class="mt-1 block rounded-lg border-zinc-300" data-user-role="${item.id}">${Object.entries(labels.roles).map(([value, name]) => `<option value="${value}" ${item.role === value ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}</select></label><button type="button" class="rounded-lg border px-3 py-2 text-sm font-semibold" data-user-save-role="${item.id}">${escapeHtml(labels.save)}</button><button type="button" class="rounded-lg border px-3 py-2 text-sm font-semibold" data-user-toggle-active="${item.id}">${escapeHtml(item.is_active ? labels.deactivate : labels.activate)}</button></div>`
     )).join('');
 
     const renderOrders = (items) => items.map((item) => card(
@@ -322,25 +369,32 @@ if (root && configElement) {
         return renderers[moduleName]?.(items) || '';
     };
 
-    async function loadCollection(page = 1, clearMessage = true) {
+    async function loadCollection(page = 1, clearMessage = true, append = false) {
         const target = root.querySelector('[data-admin-results]');
         if (!target || !paths[moduleName]?.index) return;
+        if (append && state.mainLoading) return;
+        state.mainLoading = true;
         state.page = page;
-        showSkeletons(target, 4);
+        if (!append) showSkeletons(target, 4);
         if (clearMessage) displayMessage(message, '');
         try {
             if (moduleName === 'listings') await loadCategoryOptions();
             const params = filterParams(page);
             const payload = await request(`${paths[moduleName].index}?${params}`);
-            state.items = new Map(payload.data.map((item) => [String(item.id), item]));
-            target.innerHTML = payload.data.length
+            payload.data.forEach((item) => state.items.set(String(item.id), item));
+            const markup = payload.data.length
                 ? renderCollection(payload.data)
-                : `<div class="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center text-zinc-500 sm:col-span-2">${escapeHtml(labels.no_results)}</div>`;
+                : (!append ? `<div class="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center text-zinc-500 sm:col-span-2">${escapeHtml(labels.no_results)}</div>` : '');
+            if (append) target.insertAdjacentHTML('beforeend', markup);
+            else { state.items = new Map(payload.data.map((item) => [String(item.id), item])); target.innerHTML = markup; }
             target.setAttribute('aria-busy', 'false');
             setPager('[data-admin-pagination]', payload.meta, 'main');
+            observeAdminPager('[data-admin-pagination]');
         } catch (error) {
             showErrorPanel(target, error, 'main');
             setPager('[data-admin-pagination]', null, 'main');
+        } finally {
+            state.mainLoading = false;
         }
     }
 
@@ -349,21 +403,26 @@ if (root && configElement) {
         const financialTarget = root.querySelector('[data-dashboard-financial]');
         const inspectionsTarget = root.querySelector('[data-dashboard-inspections]');
         const activityTarget = root.querySelector('[data-dashboard-activity]');
+        const activityChart = root.querySelector('[data-dashboard-activity-chart]');
+        const activityLabels = root.querySelector('[data-dashboard-activity-labels]');
+        const categoriesTarget = root.querySelector('[data-dashboard-categories]');
+        const orderStatusTarget = root.querySelector('[data-dashboard-order-status]');
+        const inspectionStatusTarget = root.querySelector('[data-dashboard-inspection-status]');
         displayMessage(message, '');
 
         try {
             const payload = await request(paths.dashboard);
             const data = payload.data;
             const stats = [
-                [labels.users, data.stats.users],
-                [labels.listings, data.stats.listings],
-                [labels.orders, data.stats.orders],
-                [labels.inspections, data.stats.inspections],
-                [labels.active_rewards_count, `${data.stats.active_rewards} / ${data.stats.rewards}`],
-                [labels.verified_hubs_count, `${data.stats.verified_hubs} / ${data.stats.hubs}`],
-                [labels.completed_sales, data.stats.completed_sales],
+                [labels.users, data.stats.users, 'group'],
+                [labels.listings, data.stats.listings, 'devices'],
+                [labels.orders, data.stats.orders, 'receipt_long'],
+                [labels.inspections, data.stats.inspections, 'fact_check'],
+                [labels.active_rewards_count, `${data.stats.active_rewards} / ${data.stats.rewards}`, 'redeem'],
+                [labels.verified_hubs_count, `${data.stats.verified_hubs} / ${data.stats.hubs}`, 'location_on'],
+                [labels.completed_sales, data.stats.completed_sales, 'trending_up'],
             ];
-            statsTarget.innerHTML = stats.map(([title, value]) => `<article class="admin-stat"><span class="text-sm text-zinc-500">${escapeHtml(title)}</span><strong class="mt-1 block text-2xl sm:text-3xl">${escapeHtml(value)}</strong></article>`).join('');
+            statsTarget.innerHTML = stats.map(([title, value, icon]) => `<article class="admin-stat"><span class="admin-stat-icon"><span class="material-symbols-outlined" aria-hidden="true">${icon}</span></span><span class="admin-stat-copy"><span>${escapeHtml(title)}</span><strong>${escapeHtml(value)}</strong></span></article>`).join('');
             statsTarget.setAttribute('aria-busy', 'false');
             financialTarget.innerHTML = [
                 [labels.completed_sales, data.financial.sales],
@@ -373,6 +432,97 @@ if (root && configElement) {
             financialTarget.setAttribute('aria-busy', 'false');
             const salesTotal = root.querySelector('[data-dashboard-sales-total]');
             if (salesTotal) salesTotal.textContent = `${formatMoney(data.financial.sales)} JOD`;
+            const chartPoints = data.monthly_sales || [];
+            const salesChart = root.querySelector('[data-dashboard-chart]');
+            const chartLabels = root.querySelector('[data-dashboard-chart-labels]');
+            if (salesChart && chartPoints.length) {
+                const maximum = Math.max(1, ...chartPoints.map((point) => Number(point.amount) || 0));
+                const xStart = 72;
+                const xWidth = 632;
+                const yTop = 22;
+                const yBase = 158;
+                const plotHeight = yBase - yTop;
+                const step = xWidth / chartPoints.length;
+                const barWidth = Math.min(54, step * 0.5);
+                const grid = [0, 0.5, 1].map((ratio) => {
+                    const y = yBase - plotHeight * ratio;
+                    const amount = maximum * ratio;
+                    return `<line class="admin-svg-grid" x1="${xStart}" y1="${y}" x2="710" y2="${y}"/><text class="admin-svg-axis" x="${xStart - 10}" y="${y + 4}" text-anchor="end">${escapeHtml(formatMoney(amount))}</text>`;
+                }).join('');
+                const bars = chartPoints.map((point, index) => {
+                    const amount = Math.max(0, Number(point.amount) || 0);
+                    const height = amount ? Math.max(3, (amount / maximum) * plotHeight) : 0;
+                    const x = xStart + (index * step) + ((step - barWidth) / 2);
+                    const y = yBase - height;
+                    const tone = amount === maximum && amount > 0 ? 'is-peak' : '';
+                    return `<rect class="admin-sales-bar ${tone}" x="${x}" y="${y}" width="${barWidth}" height="${height}" rx="8"><title>${escapeHtml(point.label)} · ${formatMoney(amount)} JOD</title></rect>`;
+                }).join('');
+                salesChart.innerHTML = `${grid}<line class="admin-svg-baseline" x1="${xStart}" y1="${yBase}" x2="710" y2="${yBase}"/>${bars}`;
+                if (chartLabels) chartLabels.innerHTML = chartPoints.map((point) => `<span>${escapeHtml(point.label)}</span>`).join('');
+            }
+
+            const activityPoints = data.monthly_activity || [];
+            const series = [
+                ['users', '#789c48'],
+                ['listings', '#264735'],
+                ['orders', '#5c9580'],
+                ['inspections', '#aacb70'],
+            ];
+            if (activityChart && activityPoints.length) {
+                const plotStart = 126;
+                const plotWidth = 528;
+                const step = plotWidth / activityPoints.length;
+                const barWidth = Math.min(34, step * 0.46);
+                const rows = series.map(([key, color], seriesIndex) => {
+                    const rowTop = 8 + (seriesIndex * 46);
+                    const baseline = rowTop + 31;
+                    const maximum = Math.max(1, ...activityPoints.map((point) => Number(point[key]) || 0));
+                    const bars = activityPoints.map((point, index) => {
+                        const value = Math.max(0, Number(point[key]) || 0);
+                        const height = value ? Math.max(2, (value / maximum) * 23) : 0;
+                        const x = plotStart + (index * step) + ((step - barWidth) / 2);
+                        return `<rect x="${x}" y="${baseline - height}" width="${barWidth}" height="${height}" rx="5" fill="${color}" opacity=".9"><title>${escapeHtml(point.label)} · ${escapeHtml(labels[key])}: ${value}</title></rect>`;
+                    }).join('');
+                    const latest = Number(activityPoints.at(-1)[key]) || 0;
+                    return `<line class="admin-svg-row" x1="${plotStart}" y1="${baseline}" x2="654" y2="${baseline}"/><text class="admin-svg-row-label" x="0" y="${rowTop + 20}">${escapeHtml(labels[key])}</text>${bars}<text class="admin-svg-row-value" x="710" y="${rowTop + 20}" text-anchor="end">${latest}</text>`;
+                }).join('');
+                const monthLabels = activityPoints.map((point, index) => {
+                    const x = plotStart + (index * step) + (step / 2);
+                    return `<text class="admin-svg-month" x="${x}" y="207" text-anchor="middle">${escapeHtml(point.label)}</text>`;
+                }).join('');
+                activityChart.innerHTML = `${rows}${monthLabels}`;
+                if (activityLabels) activityLabels.innerHTML = '';
+            }
+            const renderBreakdown = (target, rows, isStatus = false) => {
+                if (!target) return;
+                if (!rows?.length) {
+                    target.innerHTML = `<p class="admin-chart-empty">${escapeHtml(labels.no_results)}</p>`;
+                    target.setAttribute('aria-busy', 'false');
+                    return;
+                }
+                const max = Math.max(1, ...rows.map((row) => Number(row.count) || 0));
+                const donut = target === categoriesTarget ? (() => {
+                    const total = rows.reduce((sum, row) => sum + (Number(row.count) || 0), 0);
+                    const palette = ['#b5df51', '#84a94d', '#557e4e', '#1e7162', '#55a394', '#9cbd8a'];
+                    let cursor = 0;
+                    const segments = rows.map((row, index) => {
+                        const start = cursor;
+                        cursor += total ? (Number(row.count) || 0) / total * 100 : 0;
+                        return `${palette[index % palette.length]} ${start}% ${cursor}%`;
+                    }).join(', ');
+                    return `<div class="admin-category-donut" style="--donut:${segments}"><span><strong>${total}</strong><small>${escapeHtml(labels.listings)}</small></span></div>`;
+                })() : '';
+                target.innerHTML = donut + rows.map((row, index) => {
+                    const title = isStatus ? localizedStatus(row.status) : row.label;
+                    const width = Math.max(4, ((Number(row.count) || 0) / max) * 100);
+                    return `<div class="admin-breakdown-item"><div class="admin-breakdown-label"><span>${escapeHtml(title)}</span><strong>${Number(row.count) || 0}</strong></div><div class="admin-breakdown-track"><i class="tone-${index % 4}" style="width:${width}%"></i></div></div>`;
+                }).join('');
+                target.setAttribute('aria-busy', 'false');
+            };
+            renderBreakdown(categoriesTarget, data.listings_by_category || []);
+            renderBreakdown(orderStatusTarget, data.order_statuses || [], true);
+            renderBreakdown(inspectionStatusTarget, data.inspection_statuses || [], true);
+
             inspectionsTarget.innerHTML = data.recent_inspections.length
                 ? data.recent_inspections.map((item) => `<article class="flex flex-wrap items-center justify-between gap-2 px-5 py-4 text-sm"><div><strong>${escapeHtml(item.user || '—')}</strong><span class="mx-2 text-zinc-400">·</span>${escapeHtml(item.title)}<p class="mt-1 text-xs text-zinc-500">${escapeHtml(item.category || '—')}</p></div><span class="admin-status">${escapeHtml(localizedStatus(item.status))}</span></article>`).join('')
                 : `<p class="px-5 py-8 text-center text-sm text-zinc-500">${escapeHtml(labels.no_inspections)}</p>`;
@@ -383,33 +533,40 @@ if (root && configElement) {
             activityTarget.setAttribute('aria-busy', 'false');
         } catch (error) {
             showErrorPanel(message, error, 'main');
-            [statsTarget, financialTarget, inspectionsTarget, activityTarget].forEach((target) => {
+            [statsTarget, financialTarget, inspectionsTarget, activityTarget, categoriesTarget, orderStatusTarget, inspectionStatusTarget].forEach((target) => {
                 if (target) target.setAttribute('aria-busy', 'false');
             });
         }
     }
 
-    async function loadSales(page = 1, clearMessage = true) {
+    async function loadSales(page = 1, clearMessage = true, append = false) {
         const target = root.querySelector('[data-sales-results]');
         const pager = root.querySelector('[data-sales-pagination]');
         const salesMessage = root.querySelector('[data-sales-message]');
         if (!target) return;
+        if (append && state.salesLoading) return;
+        state.salesLoading = true;
         state.salesPage = page;
-        showSkeletons(target, 4);
+        if (!append) showSkeletons(target, 4);
         if (clearMessage) displayMessage(salesMessage, '');
         try {
             const params = new URLSearchParams({ page: String(page), per_page: '12' });
             const term = root.querySelector('[data-sales-search]')?.value.trim();
             if (term) params.set('q', term);
             const payload = await request(`${paths.orders.sales}?${params}`);
-            target.innerHTML = payload.data.length
+            const markup = payload.data.length
                 ? renderSales(payload.data)
-                : `<div class="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center text-zinc-500 sm:col-span-2">${escapeHtml(labels.no_results)}</div>`;
+                : (!append ? `<div class="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center text-zinc-500 sm:col-span-2">${escapeHtml(labels.no_results)}</div>` : '');
+            if (append) target.insertAdjacentHTML('beforeend', markup);
+            else target.innerHTML = markup;
             target.setAttribute('aria-busy', 'false');
             if (pager) pager.innerHTML = pagerMarkup(payload.meta, 'sales');
+            observeAdminPager('[data-sales-pagination]');
         } catch (error) {
             showErrorPanel(target, error, 'sales');
             if (pager) pager.innerHTML = '';
+        } finally {
+            state.salesLoading = false;
         }
     }
 
@@ -620,7 +777,7 @@ if (root && configElement) {
             await openEditor(item);
             return;
         }
-        if (action.dataset.adminAction === 'delete' && window.confirm(labels.confirm_delete)) {
+        if (action.dataset.adminAction === 'delete') confirmAdminDelete(async () => {
             action.disabled = true;
             try {
                 const payload = await request(paths[moduleName].delete.replace('__id__', encodeURIComponent(item.id)), 'DELETE');
@@ -631,7 +788,7 @@ if (root && configElement) {
             } finally {
                 action.disabled = false;
             }
-        }
+        });
     });
 
     root.addEventListener('submit', async (event) => {
@@ -668,6 +825,25 @@ if (root && configElement) {
         salesSearchTimer = setTimeout(() => loadSales(1), 300);
     });
     root.querySelector('[data-sales-search-button]')?.addEventListener('click', () => loadSales(1));
+
+    if ('IntersectionObserver' in window) {
+        adminPagerObserver = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                const pager = entry.target;
+                const buttons = [...pager.querySelectorAll('[data-admin-page]:not(:disabled)')];
+                if (pager.matches('[data-sales-pagination]')) {
+                    const nextButton = buttons.find((button) => Number(button.dataset.adminPage) > state.salesPage);
+                    if (nextButton) loadSales(Number(nextButton.dataset.adminPage), false, true);
+                    else adminPagerObserver.unobserve(pager);
+                } else {
+                    const nextButton = buttons.find((button) => Number(button.dataset.adminPage) > state.page);
+                    if (nextButton) loadCollection(Number(nextButton.dataset.adminPage), false, true);
+                    else adminPagerObserver.unobserve(pager);
+                }
+            });
+        }, { rootMargin: '500px 0px' });
+    }
 
     if (moduleName === 'dashboard') {
         loadDashboard();

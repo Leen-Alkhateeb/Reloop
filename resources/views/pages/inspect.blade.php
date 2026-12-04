@@ -1,23 +1,14 @@
 @extends('layouts.app')
 @section('title',__('ui.ai_studio'))
 @section('content')
-<section class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
+<section class="ai-studio-page mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
   <header class="mb-7">
-    <div class="flex flex-wrap items-start justify-between gap-5">
-      <div class="max-w-3xl">
+    <div class="max-w-3xl">
         <span class="inline-flex items-center gap-2 rounded-full bg-lime-100 px-3 py-1 text-xs font-bold uppercase tracking-[.16em] text-gray-900">
           <span class="h-2 w-2 rounded-full bg-lime-600"></span>{{ __('ui.ai_studio') }}
         </span>
         <h1 class="mt-4 text-3xl font-bold leading-tight tracking-tight text-gray-900 sm:text-4xl lg:text-5xl">{{ __('ui.ai_scan_hero_title') }}</h1>
         <p class="mt-3 max-w-2xl text-base leading-7 text-zinc-600">{{ __('ui.ai_upload_intro') }}</p>
-      </div>
-      <div class="flex max-w-full flex-col gap-2 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:min-w-64">
-        <span class="inline-flex items-center gap-2 text-sm font-bold text-gray-900">
-          <span class="grid h-8 w-8 place-items-center rounded-lg bg-lime-100 text-gray-900"><span class="material-symbols-outlined text-lg">visibility</span></span>
-          {{ __('ui.ai_live_model', ['provider' => $aiProvider, 'model' => $aiModel]) }}
-        </span>
-        <span class="text-xs leading-5 text-zinc-600">{{ __('ui.ai_human_review') }}</span>
-      </div>
     </div>
     <ol class="mt-6 grid gap-2 border-y border-zinc-200 py-3 text-sm sm:grid-cols-3">
       @foreach([__('ui.ai_step_photos'), __('ui.ai_step_scan'), __('ui.ai_step_review')] as $index => $step)
@@ -152,7 +143,7 @@
         <a href="{{ route('user.inspections') }}" class="inline-flex items-center gap-1 text-sm font-bold text-gray-900 hover:text-lime-700">{{ __('ui.view_all') }}<span class="material-symbols-outlined">arrow_forward</span></a>
       </div>
       @if($history->count())
-        <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-lazy-list="inspection-history" aria-busy="false">
           @foreach($history as $item)
             <a href="{{ route('user.inspections.show',$item) }}" class="ai-studio-motion group rounded-2xl border border-zinc-200 bg-white p-5 transition hover:-translate-y-1 hover:border-lime-400 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-lime-200">
               <div class="flex items-start justify-between gap-3"><span class="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700">{{ __('ui.inspection_status_'.$item->status) }}</span><span class="material-symbols-outlined text-zinc-400 transition group-hover:text-lime-700">arrow_outward</span></div>
@@ -162,7 +153,7 @@
             </a>
           @endforeach
         </div>
-        <div class="mt-5">{{ $history->links() }}</div>
+        <div class="mt-5" data-lazy-pagination="inspection-history">{{ $history->links() }}</div>
       @else
         <div class="mt-4 rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-10 text-center">
           <span class="material-symbols-outlined text-3xl text-zinc-400">document_scanner</span><p class="mt-2 font-semibold text-gray-900">{{ __('ui.no_inspections') }}</p><p class="mt-1 text-sm text-zinc-500">{{ __('ui.ai_empty_history') }}</p>

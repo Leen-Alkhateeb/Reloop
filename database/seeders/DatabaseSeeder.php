@@ -24,7 +24,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $admin=User::updateOrCreate(['email'=>'admin@example.com'],['name'=>'RELOOP Demo Administrator','password'=>bcrypt('AdminReLoop2026!'),'role'=>'admin','is_active'=>true,'is_demo'=>true,'email_verified_at'=>now()]);
+        $admin=User::updateOrCreate(['email'=>'admin@example.com'],['name'=>'RELOOP Administrator','password'=>bcrypt('AdminReLoop2026!'),'role'=>'admin','is_active'=>true,'is_demo'=>true,'email_verified_at'=>now()]);
         $admin->profile()->update(['points_balance'=>1000,'lifetime_points'=>1000,'level'=>'silver']);
         $categoryData=[
             ['phone','Phones',50],['laptop','Laptops',100],['tablet','Tablets',75],['router','Routers',40],
@@ -48,10 +48,10 @@ class DatabaseSeeder extends Seeder
         foreach($hubs as [$name,$city,$address,$hours,$phone]){
             CollectionPoint::updateOrCreate(['name'=>$name],['city'=>$city,'address'=>$address,'working_hours'=>$hours,'phone'=>$phone,'is_active'=>true,'is_demo'=>true,'is_verified'=>false]);
         }
-        $users=[['Maya Example','buyer@example.com','BuyerReLoop2026!'],['Taylor Example','seller@example.com','SellerReLoop2026!'],['Riley Example','member@example.com','MemberReLoop2026!']];
-        foreach($users as [$name,$email,$password]){
+        $users=[['Maya Darwish','مايا درويش','buyer@example.com','BuyerReLoop2026!'],['Taylor Haddad','تايلور حداد','seller@example.com','SellerReLoop2026!'],['Riley Nasser','رايلي الناصر','member@example.com','MemberReLoop2026!']];
+        foreach($users as [$name,$nameAr,$email,$password]){
             $user=User::updateOrCreate(['email'=>$email],['name'=>$name,'password'=>bcrypt($password),'role'=>'user','is_active'=>true,'is_demo'=>true,'email_verified_at'=>now()]);
-            $user->profile()->update(['bio'=>'Fictional RELOOP development account.','city'=>'Amman','points_balance'=>700,'lifetime_points'=>700,'level'=>'silver']);
+            $user->profile()->update(['display_name_en'=>$name,'display_name_ar'=>$nameAr,'bio'=>'A member of the RELOOP community.','city'=>'Amman','points_balance'=>700,'lifetime_points'=>700,'level'=>'silver']);
         }
         foreach([
             ['name'=>'Eco Gift Card','name_ar'=>'بطاقة هدايا صديقة للبيئة','description'=>'Digital gift card for circular tech purchases.','description_ar'=>'بطاقة رقمية لاستخدامها عند شراء الأجهزة المعاد استخدامها.','points_cost'=>500,'stock'=>50],
@@ -94,7 +94,7 @@ class DatabaseSeeder extends Seeder
         ];
         foreach($items as [$slug,$name,$description,$condition,$price]){
             $category=Category::where('slug',$slug)->firstOrFail();
-            $baseSlug='demo-'.$slug;
+            $baseSlug=$slug;
             $product=Product::updateOrCreate(['slug'=>$baseSlug],[
                 'category_id'=>$category->id,'seller_id'=>$seller->id,'name_ar'=>$arabicDeviceNames[$name] ?? $name,'name_en'=>$name,
                 'description'=>$description,'description_ar'=>'إعلان تجريبي لجهاز '.($arabicDeviceNames[$name] ?? $name).' بحالة '.__('ui.condition_'.$condition, [], 'ar').'.','price'=>$price,'grade'=>'B','condition'=>$condition,'stock'=>1,'status'=>'available',
@@ -122,8 +122,8 @@ class DatabaseSeeder extends Seeder
         ];
         foreach($extraItems as $index=>[$slug,$name,$description,$condition,$price,$photo]){
             $category=Category::where('slug',$slug)->firstOrFail();
-            $demoSlug='demo-extra-'.$index.'-'.$slug;
-            $product=Product::updateOrCreate(['slug'=>$demoSlug],[
+            $listingSlug='extra-'.$index.'-'.$slug;
+            $product=Product::updateOrCreate(['slug'=>$listingSlug],[
                 'category_id'=>$category->id,'seller_id'=>$seller->id,'name_ar'=>$arabicDeviceNames[$name] ?? $name,'name_en'=>$name,
                 'description'=>$description,'description_ar'=>'إعلان تجريبي لجهاز '.($arabicDeviceNames[$name] ?? $name).' بحالة '.__('ui.condition_'.$condition, [], 'ar').'.','price'=>$price,'grade'=>'B','condition'=>$condition,'stock'=>1,'status'=>'available',
             ]);
@@ -150,8 +150,8 @@ class DatabaseSeeder extends Seeder
         ];
         foreach($proItems as $index=>[$slug,$name,$description,$condition,$price,$photo]){
             $category=Category::where('slug',$slug)->firstOrFail();
-            $demoSlug='demo-premium-'.$index.'-'.$slug;
-            $product=Product::updateOrCreate(['slug'=>$demoSlug],[
+            $listingSlug='premium-'.$index.'-'.$slug;
+            $product=Product::updateOrCreate(['slug'=>$listingSlug],[
                 'category_id'=>$category->id,'seller_id'=>$seller->id,'name_ar'=>$arabicDeviceNames[$name] ?? $name,'name_en'=>$name,
                 'description'=>$description,'description_ar'=>'إعلان تجريبي لجهاز '.($arabicDeviceNames[$name] ?? $name).' بحالة '.__('ui.condition_'.$condition, [], 'ar').'.','price'=>$price,'grade'=>'A','condition'=>$condition,'stock'=>1,'status'=>'available',
             ]);
@@ -176,11 +176,11 @@ class DatabaseSeeder extends Seeder
 
             $phoneCategory=Category::where('slug','phone')->first();
             $submission=Submission::updateOrCreate([
-                'user_id'=>$buyer->id,'title'=>'Fictional demo smartphone inspection',
+                'user_id'=>$buyer->id,'title'=>'Smartphone condition inspection',
             ],[
                 'category_id'=>$phoneCategory->id,'collection_point_id'=>CollectionPoint::first()->id,
-                'device_type'=>'Smartphone','brand'=>'Demo Brand','model'=>'Phone S2',
-                'description'=>'Development seed data only; the estimate is fictional.',
+                'device_type'=>'Smartphone','brand'=>'RELOOP','model'=>'Phone S2',
+                'description'=>'Device condition and repair notes.',
                 'condition'=>'working','status'=>'pending_admin','specifications'=>'8 GB RAM; 128 GB storage',
                 'estimated_value'=>220,'inspection_time'=>now(),
             ]);
@@ -188,25 +188,25 @@ class DatabaseSeeder extends Seeder
                 'path'=>'images/devices/phone.jpg','mime_type'=>'image/jpeg','file_size'=>filesize(public_path('images/devices/phone.jpg')),'file_hash'=>hash_file('sha256',public_path('images/devices/phone.jpg')),'is_primary'=>true,
             ]);
 
-            $demoProduct=Product::where('slug','demo-phone')->first();
-            if($demoProduct){
-                $order=Order::updateOrCreate(['order_number'=>'DEMO-RELOOP-001'],[
-                    'user_id'=>$buyer->id,'seller_id'=>$seller->id,'product_id'=>$demoProduct->id,
-                    'quantity'=>1,'unit_price'=>$demoProduct->price,'discount_percent'=>0,'points_used'=>0,
-                    'total'=>$demoProduct->price,'status'=>'completed','shipping_address'=>'Demo address, Amman',
+            $sampleProduct=Product::where('slug','phone')->first();
+            if($sampleProduct){
+                $order=Order::updateOrCreate(['order_number'=>'RLP-2026-0001'],[
+                    'user_id'=>$buyer->id,'seller_id'=>$seller->id,'product_id'=>$sampleProduct->id,
+                    'quantity'=>1,'unit_price'=>$sampleProduct->price,'discount_percent'=>0,'points_used'=>0,
+                    'total'=>$sampleProduct->price,'status'=>'completed','shipping_address'=>'Amman',
                 ]);
                 \App\Models\SaleFinancialRecord::firstOrCreate(['order_id'=>$order->id],[
-                    'seller_id'=>$seller->id,'sale_amount'=>$demoProduct->price,
-                    'commission_amount'=>round($demoProduct->price*0.20,2),
-                    'seller_net_amount'=>round($demoProduct->price*0.80,2),
+                    'seller_id'=>$seller->id,'sale_amount'=>$sampleProduct->price,
+                    'commission_amount'=>round($sampleProduct->price*0.20,2),
+                    'seller_net_amount'=>round($sampleProduct->price*0.80,2),
                     'commission_rate'=>20,'completed_at'=>now(),
                 ]);
             }
 
             foreach([
-                ['earned',150,150,'Development sample: approved inspection points'],
-                ['bonus',100,250,'Development sample: community contribution points'],
-                ['redeemed',-50,200,'Development sample: redeemed Eco Starter reward'],
+                ['earned',150,150,'Approved inspection points'],
+                ['bonus',100,250,'Community contribution points'],
+                ['redeemed',-50,200,'Eco Starter reward redemption'],
             ] as [$type,$points,$balance,$description]){
                 $exists=PointTransaction::where('user_id',$buyer->id)->where('description',$description)->exists();
                 if(!$exists){
@@ -218,11 +218,13 @@ class DatabaseSeeder extends Seeder
 
             if (app()->environment(['local', 'testing'])) {
                 CommunityPost::updateOrCreate(
-                    ['user_id'=>$member->id,'body'=>'Development sample: this fictional account shares a reusable laptop example.'],
-                    ['product_id'=>Product::where('slug','demo-laptop')->first()?->id]
+                    ['user_id'=>$member->id,'body'=>'I shared my experience with this reusable laptop.'],
+                    ['product_id'=>Product::where('slug','laptop')->first()?->id]
                 );
                 $this->call(DevelopmentCommunityCommentSeeder::class);
             }
         }
+
+        $this->call(CommunityShowcaseSeeder::class);
     }
 }

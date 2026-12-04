@@ -44,6 +44,7 @@ class RegisterController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->put('login_welcome', $user->display_name);
 
         return redirect()->route('dashboard');
     }

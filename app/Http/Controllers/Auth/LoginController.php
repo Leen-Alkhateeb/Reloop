@@ -42,8 +42,12 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
+        $welcomeName = $request->user()->display_name;
+        $request->session()->put('login_welcome', $welcomeName);
+
         if (! $request->user()->hasVerifiedEmail()) {
-            return redirect()->route('verification.notice')->with('warning', __('ui.verify_email_warning'));
+            return redirect()->route('verification.notice')
+                ->with('warning', __('ui.verify_email_warning'));
         }
 
         return redirect()->intended(route('dashboard'));

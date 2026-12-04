@@ -29,7 +29,7 @@
     <div>
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
         @foreach($submission->images as $image)
-          <img src="{{ route(auth()->user()->isAdmin()?'admin.inspection-images.show':'user.inspection-images.show',$image) }}" alt="{{ __('ui.submitted_device_photo') }}" class="aspect-square w-full rounded-2xl border border-zinc-200 bg-zinc-100 object-cover">
+          <img src="{{ route(auth()->user()->isAdmin()?'admin.inspection-images.show':'user.inspection-images.show',$image) }}" alt="{{ __('ui.submitted_device_photo') }}" loading="lazy" decoding="async" class="aspect-square w-full rounded-2xl border border-zinc-200 bg-zinc-100 object-cover">
         @endforeach
       </div>
           <p class="mt-3 text-xs leading-5 text-zinc-500">{{ __('ui.ai_private_images_note') }}</p>

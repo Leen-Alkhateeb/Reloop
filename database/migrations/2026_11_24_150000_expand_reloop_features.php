@@ -12,7 +12,6 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             $table->string('role')->default('user')->after('password');
             $table->boolean('is_active')->default(true)->after('role');
-            $table->string('google_id')->nullable()->unique()->after('email');
         });
 
         if (DB::getDriverName() === 'mysql') {
@@ -173,8 +172,7 @@ return new class extends Migration
             $table->dropColumn(['data', 'mime_type', 'file_size', 'file_hash']);
         });
         Schema::table('users', function (Blueprint $table) {
-            $table->dropUnique(['google_id']);
-            $table->dropColumn(['role', 'is_active', 'google_id']);
+            $table->dropColumn(['role', 'is_active']);
         });
     }
 };

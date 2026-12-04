@@ -1,8 +1,7 @@
 @extends('layouts.app')
 @section('title', __('admin.inspections'))
 @section('content')
-<section class="admin-page mx-auto max-w-7xl px-4 py-8 sm:py-12" data-admin-module="inspections">
-    <a href="{{ route('admin.dashboard') }}" class="admin-back mb-5"><span class="material-symbols-outlined">arrow_back</span>{{ __('admin.dashboard') }}</a>
+<section class="admin-workspace-page admin-page mx-auto max-w-7xl px-4 py-8 sm:py-12" data-admin-module="inspections">
     <span class="section-kicker">{{ __('admin.review') }}</span><h1 class="mt-2 text-3xl font-bold sm:text-4xl">{{ __('admin.inspections') }}</h1>
     <div class="mt-6 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_14rem_auto]">
         <input type="search" name="q" placeholder="{{ __('admin.search') }}" aria-label="{{ __('admin.search') }}" data-admin-search>

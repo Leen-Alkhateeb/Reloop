@@ -2,6 +2,16 @@
 @php
     $currentTheme = auth()->user()?->profile?->theme ?? session('theme', 'light');
     $currentLocale = app()->getLocale();
+    $links = [
+        [__('ui.home'), route('home'), 'home'],
+        [__('ui.ai_studio'), route('inspect'), 'inspect'],
+        [__('ui.marketplace'), route('marketplace'), 'marketplace'],
+        [__('ui.instant_repair'), route('instant-repair'), 'instant-repair'],
+        [__('ui.eco_wallet'), route('rewards'), 'rewards'],
+        [__('ui.drop_off_hubs'), route('locations'), 'locations'],
+        [__('ui.about'), route('about'), 'about'],
+        [__('ui.community'), route('community'), 'community'],
+    ];
 @endphp
 <html lang="{{ str_replace('_', '-', $currentLocale) }}" dir="{{ $currentLocale === 'ar' ? 'rtl' : 'ltr' }}" data-theme="{{ $currentTheme }}">
 <head>
@@ -9,7 +19,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'RELOOP') — RELOOP</title>
-    <link rel="icon" href="{{ asset('reloop-logo.svg') }}?v=3" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('reloop-mark.svg?v=3') }}" type="image/svg+xml">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}?v=3" type="image/x-icon">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -19,30 +29,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&family=Instrument+Sans:wght@400;500;600;700&family=Source+Code+Pro:wght@500;600&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
 
-    <link rel="stylesheet" href="{{ asset('css/reloop.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/reloop.css') }}?v={{ filemtime(public_path('css/reloop.css')) }}">
     @stack('head')
 </head>
-<body class="bg-surface text-gray-900 font-body antialiased">
-
-@php
-    $links = [
-        [__('ui.home'), route('home'), 'home'],
-        [__('ui.ai_studio'), route('inspect'), 'inspect'],
-        [__('ui.marketplace'), route('marketplace'), 'marketplace'],
-        [__('ui.eco_wallet'), route('rewards'), 'rewards'],
-        [__('ui.drop_off_hubs'), route('locations'), 'locations'],
-        [__('ui.about'), route('about'), 'about'],
-        [__('ui.community'), route('community'), 'community'],
-    ];
-@endphp
+<body class="bg-surface text-gray-900 font-body antialiased {{ request()->routeIs('admin.*') && auth()->user()?->isAdmin() ? (request()->routeIs('admin.dashboard') ? 'admin-area admin-dashboard' : 'admin-area') : '' }}">
+@php($loginWelcome = session()->pull('login_welcome'))
+@if($loginWelcome)
+    <div class="auth-welcome-toast" role="status" aria-live="polite" data-welcome-toast>
+        <span class="material-symbols-outlined auth-welcome-icon" aria-hidden="true">waving_hand</span>
+        <div><strong>{{ __('ui.login_welcome', ['name' => $loginWelcome]) }}</strong><p>{{ __('ui.login_welcome_message') }}</p></div>
+        <button type="button" class="auth-welcome-close" data-welcome-dismiss aria-label="{{ __('ui.cancel') }}"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+    </div>
+@endif
 
 <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-zinc-200">
     <div class="max-w-7xl mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-4 {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:gap-2 max-[480px]:px-3' : '' }}">
 
         {{-- Brand --}}
-        <a href="{{ route('home') }}" class="brand-lockup {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:gap-1' : '' }}" aria-label="{{ __('ui.brand_home') }}">
-            <span class="brand-mark" aria-hidden="true"><span class="material-symbols-outlined">autorenew</span><i></i></span>
-            <span class="brand-stack"><span class="brand-wordmark">RELOOP<span class="brand-star" aria-hidden="true">✦</span></span><span class="brand-tagline {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:hidden' : '' }}">TECH IN CIRCULATION</span></span>
+        <a href="{{ route('home') }}" class="brand-lockup" aria-label="{{ __('ui.brand_home') }}">
+            <span class="brand-mark brand-mark-simple" aria-hidden="true"><span class="material-symbols-outlined">recycling</span></span>
+            <span class="brand-stack"><span class="brand-wordmark">RELOOP</span><span class="brand-tagline">TECH IN CIRCULATION</span></span>
         </a>
 
         {{-- Desktop nav --}}
@@ -94,10 +100,10 @@
                     </div>
                 </div>
             @else
-                <a href="{{ route('login') }}" class="hidden sm:inline px-3 py-1.5 text-sm font-semibold hover:underline">{{ __('ui.login') }}</a>
+                <a href="{{ route('login') }}" class="site-auth-action hidden sm:inline-flex"><span class="material-symbols-outlined" aria-hidden="true">login</span>{{ __('ui.login') }}</a>
                 <a href="{{ route('register') }}"
-                   class="hidden sm:inline-flex px-4 py-2 rounded-full bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700">
-                    {{ __('ui.get_started') }}
+                   class="site-auth-action hidden sm:inline-flex">
+                    <span class="material-symbols-outlined" aria-hidden="true">person_add</span>{{ __('ui.get_started') }}
                 </a>
             @endauth
 
@@ -127,51 +133,59 @@
                 </a>
             @endforeach
             @guest
-                <a href="{{ route('login') }}" class="px-3 py-2 rounded-lg bg-white border border-zinc-200 text-sm font-semibold text-center">{{ __('ui.login') }}</a>
-                <a href="{{ route('register') }}" class="px-3 py-2 rounded-lg bg-white border border-zinc-200 text-sm font-semibold text-center">{{ __('ui.get_started') }}</a>
+                <a href="{{ route('login') }}" class="site-auth-action site-auth-action-mobile"><span class="material-symbols-outlined" aria-hidden="true">login</span>{{ __('ui.login') }}</a>
+                <a href="{{ route('register') }}" class="site-auth-action site-auth-action-mobile"><span class="material-symbols-outlined" aria-hidden="true">person_add</span>{{ __('ui.get_started') }}</a>
             @endguest
         </div>
     </div>
 </header>
 
+@if(request()->routeIs('admin.*') && auth()->user()?->isAdmin() && !request()->routeIs('admin.dashboard'))
+    @include('admin.partials.sidebar')
+@endif
+
 <main id="reloop-page-content">
     @yield('content')
 </main>
 
-<footer class="site-footer">
-    <div class="footer-glow" aria-hidden="true"></div>
-    <div class="max-w-7xl mx-auto px-4 lg:px-6">
-        <div class="footer-banner">
-            <div><span class="footer-eyebrow">{{ __('ui.footer_cta_eyebrow') }}</span><h2>{{ __('ui.footer_cta_title') }}</h2></div>
-            <a class="footer-cta" href="{{ auth()->check() ? route('dashboard') : route('register') }}">{{ __('ui.start_your_loop') }} <span aria-hidden="true">↗</span></a>
-        </div>
-        <div class="footer-main">
-            <div class="footer-brand">
-                <a href="{{ route('home') }}" class="footer-logo" aria-label="{{ __('ui.brand_home') }}">
-                    <span class="brand-mark" aria-hidden="true"><span class="material-symbols-outlined">autorenew</span><i></i></span>
-                    <span class="brand-stack"><span class="brand-wordmark">RELOOP<span class="brand-star" aria-hidden="true">✦</span></span><span class="brand-tagline">TECH IN CIRCULATION</span></span>
+<footer class="reloop-footer">
+    <div class="reloop-footer-glow" aria-hidden="true"></div>
+    <div class="mx-auto max-w-7xl px-4 lg:px-6">
+
+        @unless(request()->routeIs('home'))
+        <section class="footer-cta-panel">
+            <div><span>{{ __('ui.footer_cta_eyebrow') }}</span><h2>{{ __('ui.footer_cta_title') }}</h2></div>
+            <a href="{{ auth()->check() ? route('dashboard') : route('register') }}">{{ __('ui.start_your_loop') }}<span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a>
+        </section>
+        @endunless
+
+        <div class="footer-v2-main">
+            <div class="footer-v2-brand">
+                <a href="{{ route('home') }}" class="footer-v2-logo" aria-label="{{ __('ui.brand_home') }}">
+                    <span class="brand-mark brand-mark-simple" aria-hidden="true"><span class="material-symbols-outlined">recycling</span></span>
+                    <span><strong>RELOOP</strong><small>TECH IN CIRCULATION</small></span>
                 </a>
                 <p>{{ __('ui.footer_tagline') }}</p>
             </div>
-            <div class="footer-column">
+            <nav class="footer-v2-links" aria-label="{{ __('ui.explore') }}">
                 <h3>{{ __('ui.explore') }}</h3>
                 <a href="{{ route('home') }}">{{ __('ui.home') }}</a>
                 <a href="{{ route('inspect') }}">{{ __('ui.ai_studio') }}</a>
                 <a href="{{ route('marketplace') }}">{{ __('ui.marketplace') }}</a>
                 <a href="{{ route('rewards') }}">{{ __('ui.eco_wallet') }}</a>
-            </div>
-            <div class="footer-column">
+            </nav>
+            <nav class="footer-v2-links" aria-label="{{ __('ui.get_involved') }}">
                 <h3>{{ __('ui.get_involved') }}</h3>
                 <a href="{{ route('locations') }}">{{ __('ui.drop_off_hubs') }}</a>
                 <a href="{{ route('about') }}">{{ __('ui.our_mission') }}</a>
-                <a href="{{ route('register') }}">{{ __('ui.join_community') }}</a>
-            </div>
-            <div class="footer-note"><span class="footer-orbit"><span class="material-symbols-outlined">cycle</span></span><p>{{ __('ui.keep_tech_moving') }}</p></div>
+                <a href="{{ route('community') }}">{{ __('ui.community') }}</a>
+            </nav>
+            <div class="footer-v2-signature"><span class="material-symbols-outlined" aria-hidden="true">autorenew</span><p>{{ __('ui.keep_tech_moving') }}</p></div>
         </div>
-        <div class="footer-bottom">
+        <div class="footer-v2-bottom">
             <span>&copy; {{ date('Y') }} RELOOP</span>
-            <span class="footer-motto">SCAN <b>·</b> RELOOP <b>·</b> REWARD</span>
-            <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">{{ __('ui.back_to_top') }} ↑</a>
+            <span>SCAN <i>·</i> RELOOP <i>·</i> REWARD</span>
+            <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;"><span>{{ __('ui.back_to_top') }}</span><span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span></a>
         </div>
     </div>
 </footer>

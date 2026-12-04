@@ -10,12 +10,16 @@ use App\Models\Reward;
 use App\Models\SaleFinancialRecord;
 use App\Models\Submission;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 class AdminDashboardController extends AdminApiController
 {
     public function __invoke(): JsonResponse
     {
+        $dashboardData = Cache::remember('admin-dashboard-v2-'.app()->getLocale(), now()->addSeconds(15), function (): array {
         $financial = SaleFinancialRecord::query()
             ->selectRaw(
                 'COALESCE(SUM(sale_amount), 0) + '.
@@ -55,7 +59,77 @@ class AdminDashboardController extends AdminApiController
                 'created_at' => $log->created_at?->toIso8601String(),
             ]);
 
-        return response()->json([
+        $firstMonth = CarbonImmutable::now()->startOfMonth()->subMonths(5);
+        $months = collect(range(0, 5))->map(fn (int $monthsAgo) => $firstMonth->addMonths($monthsAgo));
+        $monthExpression = match (DB::connection()->getDriverName()) {
+            'sqlite' => "strftime('%Y-%m', created_at)",
+            'pgsql' => "to_char(created_at, 'YYYY-MM')",
+            default => "DATE_FORMAT(created_at, '%Y-%m')",
+        };
+        $activityCounts = collect([
+            'users' => DB::table('users')->where('created_at', '>=', $firstMonth)->selectRaw("{$monthExpression} as month_key, COUNT(*) as total")->groupByRaw($monthExpression)->pluck('total', 'month_key'),
+            'listings' => DB::table('products')->where('created_at', '>=', $firstMonth)->selectRaw("{$monthExpression} as month_key, COUNT(*) as total")->groupByRaw($monthExpression)->pluck('total', 'month_key'),
+            'orders' => DB::table('orders')->where('created_at', '>=', $firstMonth)->selectRaw("{$monthExpression} as month_key, COUNT(*) as total")->groupByRaw($monthExpression)->pluck('total', 'month_key'),
+            'inspections' => DB::table('submissions')->where('created_at', '>=', $firstMonth)->selectRaw("{$monthExpression} as month_key, COUNT(*) as total")->groupByRaw($monthExpression)->pluck('total', 'month_key'),
+        ]);
+        $monthlyActivity = $months->map(function (CarbonImmutable $month) use ($activityCounts): array {
+            $key = $month->format('Y-m');
+
+            return [
+                'label' => $month->format('M'),
+                'users' => $activityCounts->get('users')->get($key, 0),
+                'listings' => $activityCounts->get('listings')->get($key, 0),
+                'orders' => $activityCounts->get('orders')->get($key, 0),
+                'inspections' => $activityCounts->get('inspections')->get($key, 0),
+            ];
+        })->values();
+
+        $orderStatuses = Order::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(fn (Order $order): array => ['status' => $order->status, 'count' => (int) $order->total])
+            ->values();
+        $inspectionStatuses = Submission::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(fn (Submission $submission): array => ['status' => $submission->status, 'count' => (int) $submission->total])
+            ->values();
+        $listingsByCategory = Product::query()
+            ->selectRaw('category_id, COUNT(*) as total')
+            ->with('category:id,name_en,name_ar')
+            ->groupBy('category_id')
+            ->orderByDesc('total')
+            ->get()
+            ->map(fn (Product $product): array => [
+                'label' => $product->category?->localized_name ?? __('admin.uncategorized'),
+                'count' => (int) $product->total,
+            ])
+            ->values();
+
+        $salesMonthExpression = match (DB::connection()->getDriverName()) {
+            'sqlite' => "strftime('%Y-%m', sales.completed_at)",
+            'pgsql' => "to_char(sales.completed_at, 'YYYY-MM')",
+            default => "DATE_FORMAT(sales.completed_at, '%Y-%m')",
+        };
+        $adjustments = DB::table('sale_financial_adjustments')
+            ->select('sale_financial_record_id')->selectRaw('SUM(sale_delta) as sale_delta')->groupBy('sale_financial_record_id');
+        $monthlySalesByKey = DB::table('sale_financial_records as sales')
+            ->leftJoinSub($adjustments, 'adjustments', fn ($join) => $join->on('adjustments.sale_financial_record_id', '=', 'sales.id'))
+            ->where('sales.completed_at', '>=', $firstMonth)
+            ->selectRaw("{$salesMonthExpression} as month_key, SUM(sales.sale_amount + COALESCE(adjustments.sale_delta, 0)) as amount")
+            ->groupByRaw($salesMonthExpression)->pluck('amount', 'month_key');
+        $monthlySales = collect(range(0, 5))->map(function (int $monthsAgo) use ($firstMonth, $monthlySalesByKey): array {
+            $month = $firstMonth->addMonths($monthsAgo);
+            $amount = (float) $monthlySalesByKey->get($month->format('Y-m'), 0);
+
+            return ['label' => $month->format('M'), 'amount' => round($amount, 2)];
+        })->values();
+
+        return [
             'data' => [
                 'stats' => [
                     'users' => User::count(),
@@ -76,9 +150,17 @@ class AdminDashboardController extends AdminApiController
                     'commission' => (string) $financial->commission,
                     'seller_net' => (string) $financial->seller_net,
                 ],
+                'monthly_sales' => $monthlySales,
+                'monthly_activity' => $monthlyActivity,
+                'order_statuses' => $orderStatuses,
+                'inspection_statuses' => $inspectionStatuses,
+                'listings_by_category' => $listingsByCategory,
                 'recent_inspections' => $recentInspections,
                 'recent_activity' => $recentActivity,
             ],
-        ]);
+        ];
+        });
+
+        return response()->json($dashboardData);
     }
 }

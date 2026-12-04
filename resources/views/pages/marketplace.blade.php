@@ -1,40 +1,55 @@
 @extends('layouts.app')
 @section('title', __('ui.marketplace'))
 @section('content')
-<section class="mx-auto max-w-7xl px-4 py-10 lg:px-6 lg:py-14">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <span class="section-kicker">{{ __('ui.second_life_tech') }}</span>
-            <h1 class="mt-2 text-4xl font-bold tracking-tight">{{ __('ui.marketplace') }}</h1>
+<section class="marketplace-page mx-auto max-w-7xl px-4 py-8 lg:px-6 lg:py-12">
+    <div class="marketplace-hero">
+        <div class="marketplace-hero-copy">
+            <h1>{{ __('ui.marketplace') }}</h1>
+            <p class="marketplace-hero-intro">{{ __('ui.marketplace_intro') }}</p>
+            <div class="marketplace-hero-meta"><span class="marketplace-live-dot" aria-hidden="true"></span>{{ __('ui.available_listings_count', ['count' => $products?->total() ?? 0]) }}</div>
+            <div class="marketplace-hero-rule" aria-hidden="true"><span></span><span></span><span></span></div>
+            <a href="#marketplace-listings" class="marketplace-browse-link">{{ __('ui.browse_devices') }} <span class="material-symbols-outlined" aria-hidden="true">arrow_downward</span></a>
         </div>
+        <div class="marketplace-hero-art" aria-hidden="true">
+            <div class="marketplace-art-orbit orbit-one"></div>
+            <div class="marketplace-art-orbit orbit-two"></div>
+            <span class="material-symbols-outlined art-device art-phone">smartphone</span>
+            <span class="material-symbols-outlined art-device art-laptop">laptop_mac</span>
+            <span class="material-symbols-outlined art-cycle">cycle</span>
+            <span class="marketplace-art-dot dot-one"></span><span class="marketplace-art-dot dot-two"></span>
+        </div>
+    </div>
+
+    <div class="marketplace-toolbar" id="marketplace-listings">
         @auth
             @if(auth()->user()->role === 'user')
-                <a href="{{ route('user.products.create') }}" class="rounded-xl bg-gray-900 px-5 py-3 font-semibold text-white">{{ __('ui.list_device') }}</a>
+                <a href="{{ route('user.products.create') }}" class="marketplace-list-button"><span class="material-symbols-outlined" aria-hidden="true">add</span>{{ __('ui.list_device') }}</a>
             @endif
         @else
-            <a href="{{ route('login') }}" class="rounded-xl bg-gray-900 px-5 py-3 font-semibold text-white">{{ __('ui.login_to_list') }}</a>
+            <a href="{{ route('login') }}" class="marketplace-list-button"><span class="material-symbols-outlined" aria-hidden="true">add</span>{{ __('ui.login_to_list') }}</a>
         @endauth
     </div>
 
-    <form id="marketplace-filter" class="marketplace-filter mt-7 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5" method="GET" action="{{ route('marketplace') }}">
-        <input name="search" value="{{ request('search') }}" placeholder="{{ __('ui.search_devices') }}" aria-label="{{ __('ui.search_devices') }}" class="min-w-0 rounded-xl border-zinc-300">
-        <select name="category" aria-label="{{ __('ui.category') }}" class="min-w-0 rounded-xl border-zinc-300">
+    <form id="marketplace-filter" class="marketplace-filter" method="GET" action="{{ route('marketplace') }}">
+        <label class="marketplace-search-field"><span class="material-symbols-outlined" aria-hidden="true">search</span><input name="search" value="{{ request('search') }}" placeholder="{{ __('ui.search_devices') }}" aria-label="{{ __('ui.search_devices') }}"></label>
+        <select name="category" aria-label="{{ __('ui.category') }}">
             <option value="">{{ __('ui.all_types') }}</option>
             @foreach($categories as $category)
                 <option value="{{ $category->id }}" @selected(request('category') == $category->id)>{{ $category->localized_name }}</option>
             @endforeach
         </select>
-        <select name="condition" aria-label="{{ __('ui.condition') }}" class="min-w-0 rounded-xl border-zinc-300">
+        <select name="condition" aria-label="{{ __('ui.condition') }}">
             <option value="">{{ __('ui.all_conditions') }}</option>
             @foreach(['new', 'excellent', 'good', 'fair', 'poor'] as $condition)
                 <option value="{{ $condition }}" @selected(request('condition') == $condition)>{{ __('ui.condition_'.$condition) }}</option>
             @endforeach
         </select>
-        <div class="grid min-w-0 grid-cols-2 gap-2">
-            <input type="number" name="min_price" min="0" value="{{ request('min_price') }}" placeholder="{{ __('ui.min') }}" aria-label="{{ __('ui.min') }}" class="min-w-0 rounded-xl border-zinc-300">
-            <input type="number" name="max_price" min="0" value="{{ request('max_price') }}" placeholder="{{ __('ui.max') }}" aria-label="{{ __('ui.max') }}" class="min-w-0 rounded-xl border-zinc-300">
+        <div class="marketplace-price-fields">
+            <input type="number" name="min_price" min="0" value="{{ request('min_price') }}" placeholder="{{ __('ui.min') }}" aria-label="{{ __('ui.min') }}">
+            <span aria-hidden="true">—</span>
+            <input type="number" name="max_price" min="0" value="{{ request('max_price') }}" placeholder="{{ __('ui.max') }}" aria-label="{{ __('ui.max') }}">
         </div>
-        <button class="filter-button rounded-xl border border-zinc-300 font-semibold">{{ __('ui.apply_filters') }}</button>
+        <button class="marketplace-filter-submit" type="submit"><span class="material-symbols-outlined" aria-hidden="true">tune</span>{{ __('ui.apply_filters') }}</button>
     </form>
 
     @if($loadError ?? false)
@@ -45,50 +60,43 @@
             <a href="{{ request()->fullUrl() }}" class="mt-5 inline-flex rounded-xl bg-gray-900 px-4 py-2.5 font-semibold text-white">{{ __('ui.retry') }}</a>
         </div>
     @elseif($products->isNotEmpty())
-        <div class="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="marketplace-product-grid" data-lazy-list="marketplace" aria-busy="false">
             @foreach($products as $product)
-                <article class="device-card overflow-hidden rounded-2xl border border-zinc-200 bg-white">
+                <article class="marketplace-product-card">
                     <div class="marketplace-image-shell" data-marketplace-image data-error-label="{{ __('ui.image_unavailable') }}">
                         @if($product->primaryImage)
                             <a class="marketplace-image-link" href="{{ route('marketplace.product', $product) }}" aria-label="{{ $product->localized_name }}">
                                 <span class="marketplace-image-skeleton" aria-hidden="true"></span>
                                 <img src="{{ $product->primaryImage->url }}" data-original-src="{{ $product->primaryImage->url }}" alt="{{ $product->localized_name }}" class="marketplace-product-photo" loading="lazy" decoding="async">
-                                <span class="marketplace-image-error" hidden>
-                                    <span class="material-symbols-outlined" aria-hidden="true">broken_image</span>
-                                    <span>{{ __('ui.image_unavailable') }}</span>
-                                </span>
+                                <span class="marketplace-image-error" hidden><span class="material-symbols-outlined" aria-hidden="true">broken_image</span><span>{{ __('ui.image_unavailable') }}</span></span>
                             </a>
                             <button type="button" class="marketplace-image-retry" data-image-retry hidden>{{ __('ui.retry_image') }}</button>
                         @else
-                            <a class="marketplace-image-link marketplace-image-empty" href="{{ route('marketplace.product', $product) }}" aria-label="{{ $product->localized_name }}">
-                                <span class="material-symbols-outlined" aria-hidden="true">devices</span>
-                            </a>
+                            <a class="marketplace-image-link marketplace-image-empty" href="{{ route('marketplace.product', $product) }}" aria-label="{{ $product->localized_name }}"><span class="material-symbols-outlined" aria-hidden="true">devices</span></a>
                         @endif
+                        <span class="marketplace-condition">{{ __('ui.condition_'.$product->condition) }}</span>
                     </div>
-                    <div class="p-5">
-                        <span class="text-xs font-bold uppercase text-lime-700">{{ __('ui.condition_'.$product->condition) }}</span>
-                        <p class="mt-2 text-xs text-zinc-500">{{ $product->category?->localized_name }}</p>
-                        <h2 class="mt-1 font-bold"><a href="{{ route('marketplace.product', $product) }}">{{ $product->localized_name }}</a></h2>
-                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-                            <strong>{{ number_format($product->price, 2) }} {{ __('ui.jod') }}</strong>
-                            @if($product->seller)
-                                <a class="text-sm text-zinc-500 underline" href="{{ route('community.member', $product->seller) }}">{{ $product->seller->name }}</a>
+                    <div class="marketplace-product-info">
+                        <p class="marketplace-product-category">{{ $product->category?->localized_name }}</p>
+                        <h3><a href="{{ route('marketplace.product', $product) }}">{{ $product->localized_name }}</a></h3>
+                        <div class="marketplace-product-bottom">
+                            <strong>{{ number_format($product->price, 2) }} <small>{{ __('ui.jod') }}</small></strong>
+                            @if($marketplaceAdmin)
+                                <span class="marketplace-seller"><span class="material-symbols-outlined" aria-hidden="true">verified_user</span>{{ $marketplaceAdmin->display_name }}</span>
+                            @elseif($product->seller)
+                                <span class="marketplace-seller"><span class="material-symbols-outlined" aria-hidden="true">person</span>{{ $product->seller->display_name }}</span>
                             @else
-                                <span class="text-sm text-zinc-500">{{ __('ui.seller') }}</span>
-                            @endif
-                            @if($product->seller?->is_demo)
-                                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{{ __('ui.development_demo') }}</span>
+                                <span class="marketplace-seller"><span class="material-symbols-outlined" aria-hidden="true">storefront</span>{{ __('ui.seller') }}</span>
                             @endif
                         </div>
                     </div>
+                    <a href="{{ route('marketplace.product', $product) }}" class="marketplace-card-arrow" aria-label="{{ $product->localized_name }}"><span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a>
                 </article>
             @endforeach
         </div>
-        <div class="mt-6">{{ $products->links() }}</div>
+        <div class="mt-7" data-lazy-pagination="marketplace">{{ $products->links() }}</div>
     @else
-        <div class="mt-7 rounded-2xl border border-dashed border-zinc-300 p-10 text-center text-zinc-600">
-            {{ request()->hasAny(['search', 'category', 'condition', 'min_price', 'max_price']) ? __('ui.no_matching_devices') : __('ui.marketplace_empty') }}
-        </div>
+        <div class="marketplace-empty-state"><span class="material-symbols-outlined" aria-hidden="true">devices</span><p>{{ request()->hasAny(['search', 'category', 'condition', 'min_price', 'max_price']) ? __('ui.no_matching_devices') : __('ui.marketplace_empty') }}</p></div>
     @endif
 </section>
 @push('scripts')

@@ -21,11 +21,14 @@ class UserFeatureController extends Controller
     {
         $d=$r->validate([
             'body'=>'required|string|max:2000',
+            'service'=>'required|in:inspection,marketplace,dropoff,rewards',
+            'rating'=>'required|integer|between:1,5',
             'product_id'=>'nullable|exists:products,id',
             'image'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
+        if (!empty($d['product_id'])) abort_unless(Order::where('user_id',auth()->id())->where('product_id',$d['product_id'])->where('status','completed')->exists(),403);
         $path=$r->hasFile('image')?$r->file('image')->store('community','public'):null;
-        CommunityPost::create(['user_id'=>auth()->id(),'product_id'=>$d['product_id']??null,'body'=>$d['body'],'image_path'=>$path]);
+        CommunityPost::create(['user_id'=>auth()->id(),'product_id'=>$d['product_id']??null,'body'=>$d['body'],'service'=>$d['service'],'rating'=>$d['rating'],'image_path'=>$path]);
         return back()->with('status',__('ui.post_published'));
     }
 
@@ -33,7 +36,21 @@ class UserFeatureController extends Controller
     {
         $d=$r->validate(['body'=>'required|string|max:1000','parent_comment_id'=>'nullable|integer|exists:community_comments,id']);
         if(isset($d['parent_comment_id'])) abort_unless(CommunityComment::whereKey($d['parent_comment_id'])->where('community_post_id',$post->id)->exists(),422,__('ui.comment_reply_mismatch'));
-        CommunityComment::create(['community_post_id'=>$post->id,'user_id'=>auth()->id(),'parent_comment_id'=>$d['parent_comment_id']??null,'body'=>$d['body']]);
+        $comment = CommunityComment::create(['community_post_id'=>$post->id,'user_id'=>auth()->id(),'parent_comment_id'=>$d['parent_comment_id']??null,'body'=>$d['body']]);
+        if ($r->expectsJson()) {
+            $comment->load('user.profile');
+            $photo = $comment->user->profile?->profile_image;
+            $avatar = $photo ? (filter_var($photo, FILTER_VALIDATE_URL) ? $photo : (str_starts_with($photo, 'images/') ? asset($photo) : asset('storage/'.$photo))) : null;
+            return response()->json(['message'=>__('ui.comment_added'),'comment'=>[
+                'name'=>$comment->user->display_name,
+                'profile_url'=>route('community.member',$comment->user),
+                'avatar_url'=>$avatar,
+                'initial'=>mb_strtoupper(mb_substr($comment->user->display_name,0,1)),
+                'body'=>$comment->body,
+                'time'=>$comment->created_at->diffForHumans(),
+                'comments_count_label'=>__('ui.comments', ['count'=>$post->comments()->count()]),
+            ]], 201);
+        }
         return back()->with('status',__('ui.comment_added'));
     }
 
@@ -263,11 +280,16 @@ class UserFeatureController extends Controller
     public function orderStore(Request $r,Product $product)
     {
         abort_if($product->seller_id===auth()->id(),422,__('ui.cannot_buy_own_listing'));
-        $d=$r->validate(['shipping_address'=>'required|string|max:255']);
+        $d=$r->validate([
+            'shipping_address'=>'required|string|max:255',
+            'agreed_price'=>'nullable|numeric|min:0.01|max:99999999.99',
+        ]);
         $order=DB::transaction(function() use($product,$d){
             $locked=Product::whereKey($product->id)->lockForUpdate()->first();
             abort_if($locked->stock<1||$locked->status!=='available',422,__('ui.listing_unavailable'));
-            $order=Order::create(['order_number'=>'RL-'.Str::upper(Str::random(10)),'user_id'=>auth()->id(),'seller_id'=>$locked->seller_id,'product_id'=>$locked->id,'quantity'=>1,'unit_price'=>$locked->price,'discount_percent'=>0,'points_used'=>0,'total'=>$locked->price,'status'=>'pending','shipping_address'=>$d['shipping_address']]);
+            $agreedPrice=round((float)($d['agreed_price']??$locked->price),2);
+            abort_if($agreedPrice>(float)$locked->price,422,__('ui.agreed_price_over_listing'));
+            $order=Order::create(['order_number'=>'RL-'.Str::upper(Str::random(10)),'user_id'=>auth()->id(),'seller_id'=>$locked->seller_id,'product_id'=>$locked->id,'quantity'=>1,'unit_price'=>$agreedPrice,'discount_percent'=>0,'points_used'=>0,'total'=>$agreedPrice,'status'=>'pending','shipping_address'=>$d['shipping_address']]);
             return $order;
         });
         return redirect()->route('user.orders.show',$order);
@@ -284,15 +306,15 @@ class UserFeatureController extends Controller
             abort_unless(in_array($d['status'],$allowed[$locked->status]??[],true),422,__('ui.invalid_order_transition'));
             $locked->update(['status'=>$d['status']]);
             if($d['status']==='completed') {
-                $sale=(float)$locked->total; $commission=round($sale*.20,2); $net=round($sale-$commission,2);
-                $record=SaleFinancialRecord::firstOrCreate(['order_id'=>$locked->id],['seller_id'=>$locked->seller_id,'sale_amount'=>$sale,'commission_amount'=>$commission,'seller_net_amount'=>$net,'commission_rate'=>20,'completed_at'=>now()]);
+                $sale=(float)$locked->total; $rate=(float)(\Illuminate\Support\Facades\DB::table('platform_settings')->where('key','commission_rate')->value('value') ?? 20); $commission=round($sale*$rate/100,2); $net=round($sale-$commission,2);
+                $record=SaleFinancialRecord::firstOrCreate(['order_id'=>$locked->id],['seller_id'=>$locked->seller_id,'sale_amount'=>$sale,'commission_amount'=>$commission,'seller_net_amount'=>$net,'commission_rate'=>$rate,'completed_at'=>now()]);
                 $locked->product()->update(['stock'=>0,'status'=>'sold_out']);
             }
         });
         return back()->with('status',__('ui.order_status_updated'));
     }
 
-    public function wallet(){ $u=auth()->user(); return view('pages.wallet',['profile'=>$u->profile,'transactions'=>$u->pointTransactions()->latest()->paginate(15),'rewards'=>Reward::active()->when(true,fn($q)=>$q)->paginate(12)]); }
+    public function wallet(){ $u=auth()->user(); return view('pages.wallet',['profile'=>$u->profile,'transactions'=>$u->pointTransactions()->latest()->paginate(15,['*'],'transactions_page'),'rewards'=>Reward::active()->latest()->paginate(12,['*'],'rewards_page')]); }
     public function rewardRedeem(Request $request, Reward $reward)
     {
         $validated = $request->validate(['request_key' => ['required', 'uuid']]);
@@ -343,10 +365,15 @@ class UserFeatureController extends Controller
     public function sendFriend(Request $r)
     {
         $d=$r->validate(['recipient_id'=>'required|exists:users,id']);
+        abort_unless(\App\Models\User::whereKey($d['recipient_id'])->where('role','user')->where('is_active',true)->exists(),404);
         abort_if($d['recipient_id']==auth()->id(),422,__('ui.cannot_friend_self'));
         $exists=Friendship::where(fn($q)=>$q->where('requester_id',auth()->id())->where('recipient_id',$d['recipient_id'])->orWhere(fn($x)=>$x->where('requester_id',$d['recipient_id'])->where('recipient_id',auth()->id())))->first();
-        abort_if($exists,422,__('ui.friend_request_exists'));
-        $f=Friendship::create(['requester_id'=>auth()->id(),'recipient_id'=>$d['recipient_id'],'status'=>'pending']);
+        abort_if($exists && in_array($exists->status,['pending','accepted'],true),422,__('ui.friend_request_exists'));
+        if ($exists) { $exists->update(['requester_id'=>auth()->id(),'recipient_id'=>$d['recipient_id'],'status'=>'pending']); $f=$exists; }
+        else $f=Friendship::create(['requester_id'=>auth()->id(),'recipient_id'=>$d['recipient_id'],'status'=>'pending']);
+        $firstId = min(auth()->id(), (int) $d['recipient_id']);
+        $secondId = max(auth()->id(), (int) $d['recipient_id']);
+        Conversation::firstOrCreate(['user_one_id' => $firstId, 'user_two_id' => $secondId]);
         \App\Models\User::find($d['recipient_id'])->notify(new \App\Notifications\FriendRequestNotification($f));
         return back()->with('status',__('ui.friend_request_sent'));
     }
@@ -363,36 +390,60 @@ class UserFeatureController extends Controller
     {
         $u=auth()->id();
         $conversations=Conversation::where(fn($q)=>$q->where('user_one_id',$u)->orWhere('user_two_id',$u))
-            ->whereExists(function($query){
-                $query->selectRaw('1')->from('friendships')->where('friendships.status','accepted')
-                    ->where(function($pair){
-                        $pair->whereColumn('friendships.requester_id','conversations.user_one_id')->whereColumn('friendships.recipient_id','conversations.user_two_id')
-                            ->orWhere(function($reverse){$reverse->whereColumn('friendships.requester_id','conversations.user_two_id')->whereColumn('friendships.recipient_id','conversations.user_one_id');});
-                    });
-            })->with(['userOne','userTwo','messages.sender'])->latest()->paginate(15);
+            ->whereExists(function($query){ $query->selectRaw('1')->from('friendships')->whereIn('status',['pending','accepted'])->where(function($pair){ $pair->whereColumn('requester_id','conversations.user_one_id')->whereColumn('recipient_id','conversations.user_two_id')->orWhere(fn($reverse)=>$reverse->whereColumn('requester_id','conversations.user_two_id')->whereColumn('recipient_id','conversations.user_one_id')); }); })
+            ->with(['userOne.profile','userTwo.profile','latestMessage.sender'])
+            ->withCount(['messages as unread_count' => fn ($messages) => $messages->whereNull('read_at')->where('sender_id', '!=', $u)])
+            ->orderByDesc('updated_at')->paginate(15);
         return view('pages.conversations',['conversations'=>$conversations]);
+    }
+    public function startCommunityConversation(\App\Models\User $user)
+    {
+        abort_unless($user->is_active && $user->role === 'user', 404);
+        abort_if($user->id === auth()->id(), 422);
+        abort_unless(Friendship::whereIn('status',['pending','accepted'])->where(fn($q)=>$q->where(fn($x)=>$x->where('requester_id',auth()->id())->where('recipient_id',$user->id))->orWhere(fn($x)=>$x->where('requester_id',$user->id)->where('recipient_id',auth()->id())))->exists(),403);
+
+        $conversation = Conversation::firstOrCreate([
+            'user_one_id' => min(auth()->id(), $user->id),
+            'user_two_id' => max(auth()->id(), $user->id),
+        ]);
+
+        return redirect()->route('user.conversations.show', $conversation);
     }
     public function conversationShow(Conversation $conversation)
     {
-        abort_unless($this->isAcceptedConversation($conversation),403);
+        abort_unless($this->canAccessConversation($conversation),403);
         $conversation->load(['messages.sender','userOne','userTwo']);
         $conversation->messages()->whereNull('read_at')->where('sender_id','!=',auth()->id())->update(['read_at'=>now()]);
         return view('pages.conversation-show',['conversation'=>$conversation]);
     }
     public function messageStore(Request $r,Conversation $conversation)
     {
-        abort_unless($this->isAcceptedConversation($conversation),403);
+        abort_unless($this->isConversationParticipant($conversation),403);
+        abort_unless($this->canAccessConversation($conversation),403);
         $d=$r->validate(['body'=>'required|string|max:2000']);
-        $conversation->messages()->create(['sender_id'=>auth()->id(),'body'=>$d['body']]);
+        if ($this->isOffPlatformContact($d['body'])) {
+            $conversation->messages()->create(['sender_id'=>auth()->id(),'body'=>$d['body'],'is_violation'=>true,'violation_reason'=>'off_platform_contact']);
+            foreach (\App\Models\User::where('role','admin')->where('is_active',true)->get() as $admin) $admin->notify(new \App\Notifications\ConversationViolationNotification($conversation,auth()->user()));
+            return back()->withErrors(['body'=>'التواصل والدفع يتم داخل الموقع فقط']);
+        }
+        $sentMessage = $conversation->messages()->create(['sender_id'=>auth()->id(),'body'=>$d['body']]);
+        $conversation->touch();
+        $recipient = $conversation->user_one_id === auth()->id() ? $conversation->userTwo : $conversation->userOne;
+        $recipient->notify(new \App\Notifications\CommunityMessageReceivedNotification($conversation, auth()->user(), $sentMessage));
         return back();
     }
-    private function isAcceptedConversation(Conversation $conversation): bool
+    private function isOffPlatformContact(string $body): bool
     {
-        if(!in_array(auth()->id(),[$conversation->user_one_id,$conversation->user_two_id],true)) return false;
-        return Friendship::where('status','accepted')->where(fn($query)=>$query
-            ->where(fn($q)=>$q->where('requester_id',$conversation->user_one_id)->where('recipient_id',$conversation->user_two_id))
-            ->orWhere(fn($q)=>$q->where('requester_id',$conversation->user_two_id)->where('recipient_id',$conversation->user_one_id)))
-            ->exists();
+        $text=mb_strtolower($body);
+        return preg_match('/(?:\+?\d[\d\s().-]{6,}\d)|(?:https?:\/\/|www\.)|(?:\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b)|(?:@[\w.]{2,})|(?:whatsapp|wa\.me|telegram|t\.me|instagram|facebook|snapchat|tiktok|واتساب|تلغرام|تيليجرام|انستغرام|فيسبوك|سناب)|(?:كلمني\s*خاص|راسلني\s*خاص|تواصل\s*خاص|ببعتلك\s*كاش|ابعث\s*كاش|الدفع\s*خارج|شراء\s*مباشر|message\s*me\s*privately|send\s*cash|pay\s*outside)/iu',$text)===1;
+    }
+    private function isConversationParticipant(Conversation $conversation): bool
+    {
+        return in_array(auth()->id(),[$conversation->user_one_id,$conversation->user_two_id],true);
+    }
+    private function canAccessConversation(Conversation $conversation): bool
+    {
+        return $this->isConversationParticipant($conversation) && Friendship::whereIn('status',['pending','accepted'])->where(fn($q)=>$q->where(fn($x)=>$x->where('requester_id',$conversation->user_one_id)->where('recipient_id',$conversation->user_two_id))->orWhere(fn($x)=>$x->where('requester_id',$conversation->user_two_id)->where('recipient_id',$conversation->user_one_id)))->exists();
     }
     public function notifications(){ $n=auth()->user()->notifications()->paginate(20); return view('pages.notifications',['notifications'=>$n]); }
     public function notificationRead(string $id){ $n=auth()->user()->notifications()->whereKey($id)->firstOrFail();$n->markAsRead();return redirect()->to($n->data['url']??route('notifications')); }

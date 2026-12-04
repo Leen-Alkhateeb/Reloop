@@ -23,11 +23,9 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\User as GoogleUser;
 use Tests\TestCase;
 
-class SocialPreferencesAiOAuthTest extends TestCase
+class SocialPreferencesAiTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -351,39 +349,6 @@ class SocialPreferencesAiOAuthTest extends TestCase
         $this->get(route('community'))->assertDontSee('purchased');
         $buyer->profile()->update(['share_purchase_activity'=>true]);
         $this->get(route('community'))->assertSee('purchased');
-    }
-
-    public function test_google_oauth_without_credentials_shows_configuration_error(): void
-    {
-        config()->set('services.google.client_id',null);
-        config()->set('services.google.client_secret',null);
-        $this->get(route('google.redirect'))->assertRedirect(route('login'))->assertSessionHasErrors('google');
-    }
-
-    public function test_google_callback_creates_account_only_from_verified_email_and_links_existing_accounts_safely(): void
-    {
-        $googleUser=GoogleUser::fake([
-            'id'=>'google-account-verified',
-            'name'=>'Google Member',
-            'email'=>'Google.Member@example.com',
-            'verified_email'=>true,
-        ]);
-        $provider=\Mockery::mock();
-        $provider->shouldReceive('user')->twice()->andReturn($googleUser,GoogleUser::fake([
-            'id'=>'google-unverified','name'=>'Member','email'=>'existing@example.com','verified_email'=>false,
-        ]));
-        Socialite::shouldReceive('driver')->with('google')->twice()->andReturn($provider);
-
-        $response=$this->get(route('google.callback'));
-        $this->assertDatabaseHas('users',['email'=>'google.member@example.com','is_active'=>true]);
-        $response->assertRedirect(route('dashboard'));
-        $this->assertAuthenticated();
-        $this->assertDatabaseHas('users',['email'=>'google.member@example.com','google_id'=>'google-account-verified','role'=>'user']);
-
-        auth()->logout();
-        $existing=User::factory()->create(['email'=>'existing@example.com','google_id'=>null]);
-        $this->get(route('google.callback'))->assertRedirect(route('login'))->assertSessionHasErrors('google');
-        $this->assertNull($existing->fresh()->google_id);
     }
 
     private function category(): Category

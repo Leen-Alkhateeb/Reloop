@@ -1,8 +1,7 @@
 @extends('layouts.app')
 @section('title', __('admin.drop_off_hubs'))
 @section('content')
-<section class="admin-page mx-auto max-w-6xl px-4 py-8 sm:py-12" data-admin-module="hubs">
-    <a href="{{ route('admin.dashboard') }}" class="admin-back mb-5"><span class="material-symbols-outlined">arrow_back</span>{{ __('admin.dashboard') }}</a>
+<section class="admin-workspace-page admin-page mx-auto max-w-6xl px-4 py-8 sm:py-12" data-admin-module="hubs">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div><span class="section-kicker">{{ __('admin.control') }}</span><h1 class="mt-2 text-3xl font-bold sm:text-4xl">{{ __('admin.drop_off_hubs') }}</h1></div>
         <button type="button" class="rounded-xl bg-gray-900 px-4 py-2 font-semibold text-white" data-admin-create>{{ __('admin.add_hub') }}</button>

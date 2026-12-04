@@ -15,7 +15,7 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'email', 'password', 'role', 'is_active', 'is_demo', 'google_id'];
+    protected $fillable = ['name', 'email', 'password', 'role', 'is_active', 'is_demo'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -43,6 +43,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isTechnician(): bool
     {
         return $this->role === 'technician';
+    }
+
+    public function getDisplayNameAttribute(): string
+    {
+        $localized = app()->isLocale('ar') ? $this->profile?->display_name_ar : $this->profile?->display_name_en;
+        return filled($localized) ? $localized : $this->name;
     }
 
     public function profile(): HasOne

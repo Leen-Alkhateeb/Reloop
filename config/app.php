@@ -53,6 +53,8 @@ return [
     */
 
     'url' => env('APP_URL', 'http://localhost'),
+    'support_email' => env('SUPPORT_EMAIL', 'support@reloop.jo'),
+    'support_phone' => env('SUPPORT_PHONE'),
 
     /*
     |--------------------------------------------------------------------------

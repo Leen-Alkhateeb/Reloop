@@ -1,8 +1,7 @@
 @extends('layouts.app')
 @section('title', __('admin.orders_sales'))
 @section('content')
-<section class="admin-page mx-auto max-w-7xl px-4 py-8 sm:py-12" data-admin-module="orders">
-    <a href="{{ route('admin.dashboard') }}" class="admin-back mb-5"><span class="material-symbols-outlined">arrow_back</span>{{ __('admin.dashboard') }}</a>
+<section class="admin-workspace-page admin-page mx-auto max-w-7xl px-4 py-8 sm:py-12" data-admin-module="orders">
     <span class="section-kicker">{{ __('admin.finance') }}</span><h1 class="mt-2 text-3xl font-bold sm:text-4xl">{{ __('admin.orders_sales') }}</h1>
     <section class="mt-7">
         <h2 class="text-xl font-bold">{{ __('admin.orders') }}</h2>

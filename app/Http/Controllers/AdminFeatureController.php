@@ -8,6 +8,9 @@ use App\Models\Product;
 use App\Models\Reward;
 use App\Models\Submission;
 use App\Models\User;
+use App\Models\SaleFinancialRecord;
+use App\Models\Message;
+use Illuminate\Support\Facades\DB;
 use App\Services\AdminInspectionReviewService;
 use Illuminate\Http\Request;
 
@@ -58,6 +61,33 @@ class AdminFeatureController extends Controller
     public function orders()
     {
         return view('admin.orders');
+    }
+
+    public function communitySafety()
+    {
+        return view('admin.community-safety', [
+            'rate' => (float) DB::table('platform_settings')->where('key','commission_rate')->value('value'),
+            'commissions' => SaleFinancialRecord::with(['seller','order.product'])->latest('completed_at')->paginate(15,['*'],'commissions_page'),
+            'violations' => Message::violations()->with(['sender','conversation'])->latest()->paginate(15,['*'],'violations_page'),
+        ]);
+    }
+
+    public function updateCommission(Request $request)
+    {
+        $data=$request->validate(['commission_rate'=>'required|numeric|between:0,50']);
+        DB::table('platform_settings')->updateOrInsert(['key'=>'commission_rate'],['value'=>(string)$data['commission_rate'],'updated_at'=>now(),'created_at'=>now()]);
+        $this->audit('platform.commission.updated', auth()->user(), $data);
+        $message = __('admin.commission_rate_updated');
+        return $request->expectsJson() ? response()->json(['message'=>$message,'rate'=>(float)$data['commission_rate']]) : back()->with('status',$message);
+    }
+
+    public function banViolationUser(Message $violation)
+    {
+        abort_unless($violation->is_violation, 404);
+        $violation->sender()->update(['is_active'=>false]);
+        $this->audit('user.banned.for_chat_violation',$violation->sender,['violation_id'=>$violation->id]);
+        $message = __('admin.user_banned');
+        return request()->expectsJson() ? response()->json(['message'=>$message,'user_id'=>$violation->sender_id]) : back()->with('status',$message);
     }
 
     public function products()

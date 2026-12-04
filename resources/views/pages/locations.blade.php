@@ -1,21 +1,20 @@
 @extends('layouts.app')
 @section('title', __('ui.drop_off_hubs'))
 @section('content')
-<section class="mx-auto max-w-7xl px-4 py-10 lg:px-6 lg:py-14">
-    <div class="max-w-3xl">
-        <span class="section-kicker">{{ __('ui.drop_off_network') }}</span>
-        <h1 class="mt-2 text-4xl font-bold tracking-tight">{{ __('ui.drop_off_hubs') }}</h1>
-    </div>
+<section class="locations-page mx-auto max-w-7xl px-4 py-8 lg:px-6 lg:py-12">
+    <header class="hubs-hero">
+        <div class="hubs-hero-copy"><span class="hubs-eyebrow"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ __('ui.drop_off_network') }}</span><h1>{{ __('ui.drop_off_hubs') }}</h1><p>{{ __('ui.hub_hero_intro') }}</p></div>
+        <div class="hubs-hero-mark" aria-hidden="true"><span class="material-symbols-outlined">location_on</span><i></i></div>
+        <div class="hubs-hero-stats"><div><strong>{{ $hubs->count() }}</strong><span>{{ __('ui.active_centers') }}</span></div><div><strong>{{ $mapHubs->count() }}</strong><span>{{ __('ui.verified_centers') }}</span></div><div><strong>{{ $hubs->pluck('city')->filter()->unique()->count() }}</strong><span>{{ __('ui.cities_count') }}</span></div></div>
+    </header>
 
-    <div class="mt-7 flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-end sm:justify-between">
-        <div class="grid flex-1 gap-3 sm:grid-cols-[minmax(0,1fr)_13rem_auto]">
-            <label class="block text-sm font-semibold">{{ __('ui.search_hubs') }}<input id="hub-address-search" type="search" class="mt-1 w-full" data-hub-search placeholder="{{ __('ui.search_hubs_placeholder') }}"></label>
-            <label class="block text-sm font-semibold">City<select class="mt-1 w-full" data-hub-city-filter><option value="">All cities</option></select></label>
-            <label class="flex items-center gap-2 self-end rounded-xl border border-zinc-200 px-3 py-3 text-sm font-semibold"><input type="checkbox" data-hub-open-filter>Open now</label>
-        </div>
-        <div class="flex rounded-xl border border-zinc-200 bg-zinc-50 p-1" role="group" aria-label="Location view">
-            <button type="button" class="hub-view-toggle is-active" aria-pressed="true" data-hub-view="list">List</button>
-            <button type="button" class="hub-view-toggle" aria-pressed="false" data-hub-view="map">Map</button>
+    <div class="locations-filter-toolbar mt-7">
+        <label class="locations-filter-control locations-search-control">{{ __('ui.search_hubs') }}<input id="hub-address-search" type="search" data-hub-search placeholder="{{ __('ui.search_hubs_placeholder') }}"></label>
+        <label class="locations-filter-control locations-city-control">{{ __('ui.hub_city') }}<select data-hub-city-filter><option value="">{{ __('ui.all_cities') }}</option></select></label>
+        <label class="locations-open-filter"><input type="checkbox" data-hub-open-filter>{{ __('ui.open_now') }}</label>
+        <div class="hub-view-switch" role="group" aria-label="{{ __('ui.drop_off_hubs') }}">
+            <button type="button" class="hub-view-toggle is-active" aria-pressed="true" data-hub-view="list">{{ __('ui.list_view') }}</button>
+            <button type="button" class="hub-view-toggle" aria-pressed="false" data-hub-view="map">{{ __('ui.map_view') }}</button>
         </div>
     </div>
 
@@ -47,12 +46,6 @@
 
         <div class="hub-map mt-5" data-hub-map role="region" data-hubs="{{ $mapHubsData }}"
              aria-label="{{ __('ui.verified_hub') }}"></div>
-        @if($mapHubs->isEmpty())
-            <div class="hub-map-empty mt-3" role="status">
-                <span class="material-symbols-outlined" aria-hidden="true">location_searching</span>
-                <p>{{ __('ui.no_verified_hub_coordinates') }}</p>
-            </div>
-        @endif
         <p class="hub-location-status mt-3 text-sm text-zinc-600" data-hub-location-status role="status" aria-live="polite"></p>
     </section>
 
@@ -70,9 +63,7 @@
                         <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-lime-100 text-lime-800">
                             <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
                         </span>
-                        @if($hub->is_demo)
-                            <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">{{ __('ui.development_demo') }}</span>
-                        @elseif($hub->is_verified)
+                        @if($hub->is_verified)
                             <span class="rounded-full bg-lime-100 px-3 py-1 text-xs font-bold text-lime-900">{{ __('ui.verified_hub') }}</span>
                         @endif
                     </div>
@@ -99,7 +90,7 @@
                     </dl>
 
                     <div class="mt-5 flex flex-wrap gap-2">
-                        <a class="hub-directions-link" href="{{ route('inspect', ['hub' => $hub->id]) }}#inspection-form">Use this center</a>
+                        <a class="hub-directions-link" href="{{ route('inspect', ['hub' => $hub->id]) }}#inspection-form">{{ __('ui.use_this_center') }}</a>
                         @if($hasVerifiedCoordinates)
                             <button type="button" class="hub-map-select" data-hub-select="{{ $hub->id }}">{{ __('ui.show_on_map') }}</button>
                         @endif

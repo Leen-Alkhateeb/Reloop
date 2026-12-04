@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title',$category?__('admin.edit_category'):__('admin.add_category'))
 @section('content')
-<section class="max-w-3xl mx-auto px-4 py-12"><h1 class="text-4xl font-bold">{{ $category?__('admin.edit_category'):__('admin.add_category') }}</h1>
+<section class="admin-workspace-page max-w-3xl mx-auto px-4 py-12"><h1 class="text-4xl font-bold">{{ $category?__('admin.edit_category'):__('admin.add_category') }}</h1>
 <form method="POST" action="{{ $category?route('admin.categories.update',$category):route('admin.categories.store') }}" class="mt-7 space-y-4 rounded-2xl border bg-white p-6">@csrf @if($category)@method('PUT')@endif
 <div class="grid gap-4 sm:grid-cols-2"><label class="text-sm font-semibold">{{ __('admin.english_name') }}<input name="name_en" value="{{ old('name_en',$category?->name_en) }}" required class="mt-1 w-full rounded-xl border-zinc-300"></label><label class="text-sm font-semibold">{{ __('admin.arabic_name') }}<input name="name_ar" value="{{ old('name_ar',$category?->name_ar) }}" required class="mt-1 w-full rounded-xl border-zinc-300"></label></div>
 <div class="grid gap-4 sm:grid-cols-2"><label class="text-sm font-semibold">{{ __('admin.slug') }}<input name="slug" value="{{ old('slug',$category?->slug) }}" required class="mt-1 w-full rounded-xl border-zinc-300"></label><label class="text-sm font-semibold">{{ __('admin.base_points') }}<input type="number" name="base_points" min="0" value="{{ old('base_points',$category?->base_points ?? 0) }}" required class="mt-1 w-full rounded-xl border-zinc-300"></label></div>

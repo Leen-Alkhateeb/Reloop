@@ -1,0 +1,40 @@
+Community story photos
+----------------------
+These files are local copies downloaded for RELOOP's community showcase.
+Each listed photo is used for one review only.
+
+ai-phone-inspection.jpg
+https://unsplash.com/photos/man-repairing-android-smartphone-K7OUs6y_cm8
+
+laptop-sale.jpg
+https://unsplash.com/photos/silver-laptop-computer-on-black-table-WB3ujiKLJwQ
+
+tablet-review.jpg
+https://unsplash.com/es/fotos/persona-sosteniendo-una-tableta-blanca-fHDS_mR76bQ
+
+router-review.jpg
+https://images.unsplash.com/photo-1606904825846-647eb07f5be2
+
+tv-review.jpg
+https://images.unsplash.com/photo-1593359677879-a4bb92f829d1
+
+monitor-review.jpg
+https://unsplash.com/photos/a-computer-monitor-sitting-on-top-of-a-white-desk-gVpXbCGG6jI
+
+camera-review.jpg
+https://unsplash.com/photos/a-camera-sitting-on-a-desk-next-to-a-computer--VFNWGMJgDw
+
+gaming-review.jpg
+https://unsplash.com/photos/a-playstation-5-console-with-its-controller--8xeF0LeUtI
+
+console-review.jpg
+https://unsplash.com/s/photos/video-game-controller
+
+headphones-review.jpg
+https://unsplash.com/photos/black-wireless-headphones-on-brown-wooden-floor-OnhhNt0hCwQ
+
+Community portrait photos
+-------------------------
+Local avatar files avatar-01.jpg through avatar-10.jpg are fixed portraits
+from the Random User Generator portrait collection:
+https://randomuser.me/documentation

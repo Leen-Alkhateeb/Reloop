@@ -92,7 +92,6 @@
             'latitude' => __('admin.latitude'),
             'longitude' => __('admin.longitude'),
             'verified_hub' => __('admin.verified_hub'),
-            'development_sample' => __('admin.development_sample'),
             'category' => __('admin.category'),
             'seller_id' => __('admin.seller_id'),
             'price' => __('admin.price'),

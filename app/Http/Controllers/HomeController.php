@@ -50,15 +50,13 @@ class HomeController extends Controller
                 'image' => asset("images/devices/{$device['slug']}.jpg"),
             ]);
         }
-        $includeDevelopmentSamples = app()->environment(['local', 'testing']);
         $communityComments = CommunityComment::query()
             ->whereNull('parent_comment_id')
             ->whereHas('user', fn ($query) => $query->where('is_active', true))
             ->whereHas('post.user', fn ($query) => $query->where('is_active', true))
-            ->when(! $includeDevelopmentSamples, fn ($query) => $query
-                ->whereHas('user', fn ($user) => $user->where('is_demo', false))
-                ->whereHas('post.user', fn ($user) => $user->where('is_demo', false)))
-            ->with(['user.profile', 'post.user'])
+            ->whereHas('user', fn ($user) => $user->where('is_demo', false))
+            ->whereHas('post.user', fn ($user) => $user->where('is_demo', false))
+            ->with(['user.profile', 'post' => fn ($post) => $post->withCount('comments')->with('user')])
             ->latest('created_at')
             ->latest('id')
             ->take(3)

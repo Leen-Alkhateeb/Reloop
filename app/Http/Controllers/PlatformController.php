@@ -6,8 +6,8 @@ use App\Models\CollectionPoint;
 use App\Models\Product;
 use App\Models\Reward;
 use App\Models\CommunityPost;
-use App\Models\Order;
-use App\Models\Submission;
+use App\Models\Conversation;
+use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Response;
 use Illuminate\Http\Request;
@@ -25,8 +25,6 @@ class PlatformController extends Controller
             'hubs'=>$hubs,
             'selectedHubId'=>$request->query('hub'),
             'history'=>$history,
-            'aiProvider'=>ucfirst((string)config('services.ai.provider')),
-            'aiModel'=>(string)config('services.ai.model'),
         ]);
     }
 
@@ -46,12 +44,19 @@ class PlatformController extends Controller
                 ->paginate(12)
                 ->withQueryString();
             $categories = Category::active()->get();
+            $marketplaceAdmin = User::query()
+                ->where('role', 'admin')
+                ->where('is_active', true)
+                ->with('profile')
+                ->orderBy('id')
+                ->first();
         } catch (QueryException $exception) {
             report($exception);
 
             return response()->view('pages.marketplace', [
                 'products' => null,
                 'categories' => collect(),
+                'marketplaceAdmin' => null,
                 'loadError' => true,
             ], 503);
         }
@@ -59,6 +64,7 @@ class PlatformController extends Controller
         return view('pages.marketplace', [
             'products' => $products,
             'categories' => $categories,
+            'marketplaceAdmin' => $marketplaceAdmin,
             'loadError' => false,
         ]);
     }
@@ -74,8 +80,8 @@ class PlatformController extends Controller
     {
         $isRegularUser=auth()->check()&&auth()->user()->role==='user';
         $profile=$isRegularUser?auth()->user()->profile:null;
-        $transactions=$isRegularUser?auth()->user()->pointTransactions()->latest()->paginate(15):collect();
-        return view('pages.rewards',['rewards'=>Reward::where('is_active',true)->latest()->paginate(12),'profile'=>$profile,'transactions'=>$transactions]);
+        $transactions=$isRegularUser?auth()->user()->pointTransactions()->latest()->paginate(15,['*'],'transactions_page'):collect();
+        return view('pages.rewards',['rewards'=>Reward::where('is_active',true)->latest()->paginate(12,['*'],'rewards_page'),'profile'=>$profile,'transactions'=>$transactions]);
     }
 
     public function locations(): View
@@ -117,65 +123,52 @@ class PlatformController extends Controller
         return view('pages.about');
     }
 
-    public function community(Request $request): View
+    public function community(): View
     {
-        $members=\App\Models\User::where('is_active', true)->where('role','user')->with('profile')
-            ->where(fn($q)=>auth()->check()?$q->whereKeyNot([auth()->id()]):$q)
-            ->when($request->search,fn($q,$v)=>$q->where('name','like',"%$v%"))
-            ->paginate(12)->withQueryString();
-        $incoming=collect();
-        $sent=collect();
-        $accepted=collect();
-        $friendships=collect();
-        if(auth()->check()&&auth()->user()->role==='user'){
-            $incoming=\App\Models\Friendship::where('recipient_id',auth()->id())->where('status','pending')->with('requester')->get();
-            $sent=\App\Models\Friendship::where('requester_id',auth()->id())->where('status','pending')->with('recipient')->get();
-            $accepted=\App\Models\Friendship::where('status','accepted')->where(fn($q)=>$q->where('requester_id',auth()->id())->orWhere('recipient_id',auth()->id()))->with(['requester','recipient'])->get();
-            $friendships=\App\Models\Friendship::where(fn($q)=>$q->where('requester_id',auth()->id())->orWhere('recipient_id',auth()->id()))
-                ->get()->keyBy(fn($friendship)=>$friendship->requester_id===auth()->id()?$friendship->recipient_id:$friendship->requester_id);
-        }
-        $listings=Product::available()->with(['seller.profile','images','category','comments.user.profile','comments.replies.user.profile'])->withCount('comments')->latest()->take(12)->get();
-        $includeDevelopmentSamples = app()->environment(['local', 'testing']);
+        $showDevelopmentProfiles = app()->environment(['local', 'testing']);
         $postsQuery = CommunityPost::query()
-            ->when(! $includeDevelopmentSamples, fn ($query) => $query->whereHas('user', fn ($user) => $user->where('is_demo', false)))
+            ->whereNotNull('service')
+            ->whereNotNull('rating')
+            ->whereHas('user', fn ($user) => $user->where('is_active', true)->when(! $showDevelopmentProfiles, fn ($visible) => $visible->where('is_demo', false)))
             ->with([
                 'user.profile',
-                'product.images',
-                'comments' => function ($comments) use ($includeDevelopmentSamples) {
-                    if (! $includeDevelopmentSamples) {
-                        $comments->whereHas('user', fn ($user) => $user->where('is_demo', false));
-                    }
-
-                    $comments->with([
-                        'user.profile',
-                        'replies' => function ($replies) use ($includeDevelopmentSamples) {
-                            if (! $includeDevelopmentSamples) {
-                                $replies->whereHas('user', fn ($user) => $user->where('is_demo', false));
-                            }
-
-                            $replies->with('user.profile');
-                        },
-                    ]);
-                },
+                'product.primaryImage',
+                'comments' => fn ($comments) => $comments
+                    ->whereHas('user', fn ($user) => $user->where('is_active', true)->when(! $showDevelopmentProfiles, fn ($visible) => $visible->where('is_demo', false)))
+                    ->with('user.profile'),
             ])
-            ->when(auth()->check()&&auth()->user()->role==='user',fn($query)=>$query->with(['likes'=>fn($likes)=>$likes->whereKey(auth()->id())]))
-            ->withCount([
-                'allComments as comments_count' => fn ($comments) => $comments->when(! $includeDevelopmentSamples, fn ($query) => $query
-                    ->whereHas('user', fn ($user) => $user->where('is_demo', false))),
-                'likes',
-            ]);
+            ->withCount(['comments' => fn ($comments) => $comments
+                ->whereHas('user', fn ($user) => $user->where('is_active', true)->when(! $showDevelopmentProfiles, fn ($visible) => $visible->where('is_demo', false)))]);
 
-        $requestedPost = $request->integer('post');
-        if ($requestedPost > 0) {
-            $postsQuery->orderByRaw('CASE WHEN community_posts.id = ? THEN 0 ELSE 1 END', [$requestedPost]);
+        $posts = $postsQuery->latest()->paginate(10)->withQueryString();
+        $communityPeople = $posts->getCollection()
+            ->flatMap(fn (CommunityPost $post) => collect([$post->user])->merge($post->comments->pluck('user')))
+            ->filter(fn ($user) => $user && $user->is_active && ($showDevelopmentProfiles || ! $user->is_demo) && $user->role === 'user')
+            ->unique('id')
+            ->reject(fn ($user) => auth()->id() === $user->id)
+            ->take(10)
+            ->values();
+        $conversations = collect();
+        $reviewProducts = auth()->check() && auth()->user()->role === 'user'
+            ? Product::whereHas('orders', fn ($orders) => $orders->where('user_id',auth()->id())->where('status','completed'))->with('primaryImage')->get()
+            : collect();
+        $friendshipStatuses = collect();
+
+        if (auth()->check() && auth()->user()->role === 'user') {
+            $userId = auth()->id();
+            $friendshipStatuses = \App\Models\Friendship::query()
+                ->where(fn ($query) => $query->where('requester_id', $userId)->orWhere('recipient_id', $userId))
+                ->get()
+                ->keyBy(fn ($friendship) => $friendship->requester_id === $userId ? $friendship->recipient_id : $friendship->requester_id);
+            $conversations = Conversation::query()
+                ->where(fn ($query) => $query->where('user_one_id', $userId)->orWhere('user_two_id', $userId))
+                ->with(['userOne.profile', 'userTwo.profile', 'latestMessage.sender'])
+                ->latest('updated_at')
+                ->take(8)
+                ->get();
         }
 
-        $posts = $postsQuery->latest()->paginate(8)->withQueryString();
-        $activities=Order::where('status','completed')->whereHas('product')
-            ->whereHas('user.profile', fn($q)=>$q->where('share_purchase_activity',true))
-            ->with(['user.profile','product.images'])
-            ->latest('updated_at')->take(8)->get();
-        return view('pages.community',['members'=>$members,'incoming'=>$incoming,'sent'=>$sent,'accepted'=>$accepted,'friendships'=>$friendships,'listings'=>$listings,'posts'=>$posts,'activities'=>$activities]);
+        return view('pages.community', compact('posts', 'communityPeople', 'conversations', 'reviewProducts', 'friendshipStatuses'));
     }
 
     public function member(\App\Models\User $user): View
@@ -183,6 +176,13 @@ class PlatformController extends Controller
         abort_unless($user->is_active && $user->role === 'user', 404);
         $user->load('profile');
         $listings=$user->products()->available()->with(['images','category'])->latest()->paginate(8);
+        $memberReviews = CommunityPost::query()
+            ->where('user_id', $user->id)
+            ->whereNotNull('service')
+            ->whereNotNull('rating')
+            ->withCount('comments')
+            ->latest()
+            ->paginate(6, ['*'], 'reviews_page');
         $friendship=null;
         if (auth()->check() && auth()->user()->role==='user' && auth()->id()!==$user->id) {
             $friendship=\App\Models\Friendship::where(fn($query)=>$query
@@ -191,6 +191,6 @@ class PlatformController extends Controller
                 ->first();
         }
 
-        return view('pages.member-profile', compact('user','listings','friendship'));
+        return view('pages.member-profile', compact('user','listings','friendship','memberReviews'));
     }
 }

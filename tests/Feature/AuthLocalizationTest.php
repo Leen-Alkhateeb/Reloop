@@ -17,8 +17,7 @@ class AuthLocalizationTest extends TestCase
         $this->post(route('preferences.update'), ['locale' => 'ar'])->assertRedirect();
 
         $this->get(route('login'))->assertSuccessful()
-            ->assertSee('تسجيل الدخول')
-            ->assertSee('المتابعة باستخدام Google');
+            ->assertSee('تسجيل الدخول');
         $this->get(route('register'))->assertSuccessful()
             ->assertSee('أنشئ حسابك')
             ->assertSee('تأكيد كلمة المرور');
@@ -50,14 +49,6 @@ class AuthLocalizationTest extends TestCase
         ])->assertRedirect(route('password.request'))->assertSessionHasErrors('email');
         $this->get(route('password.request'))->assertSee('لم نعثر على مستخدم بهذا البريد الإلكتروني');
 
-        config()->set('services.google.client_id', null);
-        config()->set('services.google.client_secret', null);
-        $this->get(route('google.redirect'))->assertRedirect(route('login'))->assertSessionHasErrors('google');
-        $this->get(route('login'))->assertSee('تسجيل الدخول باستخدام Google غير مُعدّ');
-        $this->get(route('google.callback', ['error' => 'access_denied']))
-            ->assertRedirect(route('login'))
-            ->assertSessionHasErrors('google');
-        $this->get(route('login'))->assertSee('تم إلغاء تسجيل الدخول باستخدام Google');
     }
 
     public function test_unverified_accounts_receive_verification_and_cannot_access_private_pages(): void

@@ -4,7 +4,6 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\PlatformController;
 use App\Http\Controllers\UserFeatureController;
 use App\Http\Controllers\PasswordResetController;
@@ -26,12 +25,10 @@ Route::get('/marketplace/product/{product}', [PlatformController::class, 'showPr
 Route::get('/rewards', [PlatformController::class, 'rewards'])->name('rewards');
 Route::get('/locations', [PlatformController::class, 'locations'])->name('locations');
 Route::get('/about', [PlatformController::class, 'about'])->name('about');
+Route::view('/instant-repair', 'pages.instant-repair')->name('instant-repair');
 Route::get('/community', [PlatformController::class, 'community'])->name('community');
 Route::get('/members/{user}', [PlatformController::class, 'member'])->name('community.member');
 Route::post('/preferences', [PreferenceController::class, 'update'])->name('preferences.update');
-
-Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('google.redirect');
-Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');
 
 /*
 |--------------------------------------------------------------------------
@@ -105,6 +102,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/rewards/{reward}/redeem', [UserFeatureController::class, 'rewardRedeem'])->name('rewards.redeem');
         Route::post('/friends', [UserFeatureController::class, 'sendFriend'])->name('friends.store');
         Route::patch('/friends/{friendship}', [UserFeatureController::class, 'friendshipUpdate'])->name('friends.update');
+        Route::get('/community/contact/{user}', [UserFeatureController::class, 'startCommunityConversation'])->name('community.contact');
         Route::get('/conversations', [UserFeatureController::class, 'conversations'])->name('conversations');
         Route::get('/conversations/{conversation}', [UserFeatureController::class, 'conversationShow'])->name('conversations.show');
         Route::post('/conversations/{conversation}/messages', [UserFeatureController::class, 'messageStore'])->name('messages.store');
@@ -138,6 +136,9 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/rewards', [AdminFeatureController::class, 'rewards'])->name('rewards');
         Route::post('/rewards', [AdminFeatureController::class, 'rewardStore'])->name('rewards.store');
         Route::get('/reports', [AdminFeatureController::class, 'reports'])->name('reports');
+        Route::get('/community-safety', [AdminFeatureController::class, 'communitySafety'])->name('community.violations');
+        Route::put('/commission', [AdminFeatureController::class, 'updateCommission'])->name('commission.update');
+        Route::patch('/community-violations/{violation}/ban', [AdminFeatureController::class, 'banViolationUser'])->name('community.violations.ban');
         Route::patch('/reports/{report}', [AdminFeatureController::class, 'reportUpdate'])->name('reports.update');
         Route::resource('/categories', \App\Http\Controllers\CategoryController::class)->except(['show']);
         Route::resource('/hubs', \App\Http\Controllers\CollectionPointController::class)->except(['show']);

@@ -3,6 +3,8 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Reward;
+use App\Models\PointTransaction;
 use App\Models\SaleFinancialRecord;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,5 +55,39 @@ class ReLoopFeatureTest extends TestCase
         $this->assertEquals(20,$record->commission_amount);
         $this->assertEquals(80,$record->seller_net_amount);
         $this->assertDatabaseCount('sale_financial_records',1);
+    }
+
+    public function test_reward_redemption_deducts_points_once_for_repeated_request(): void
+    {
+        $user = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $user->profile()->update(['points_balance' => 500]);
+        $reward = Reward::factory()->create(['points_cost' => 200, 'stock' => 1, 'is_active' => true]);
+        $requestKey = (string) \Illuminate\Support\Str::uuid();
+
+        $this->actingAs($user)->post(route('user.rewards.redeem', $reward), ['request_key' => $requestKey])
+            ->assertRedirect()->assertSessionHas('status');
+        $this->post(route('user.rewards.redeem', $reward), ['request_key' => $requestKey])
+            ->assertRedirect()->assertSessionHas('status');
+
+        $this->assertSame(300, (int) $user->profile()->firstOrFail()->points_balance);
+        $this->assertSame(0, (int) $reward->fresh()->stock);
+        $this->assertSame(1, PointTransaction::where('user_id', $user->id)->where('type', 'redeemed')->count());
+    }
+
+    public function test_reward_redemption_rejects_insufficient_balance_and_invalid_request_key(): void
+    {
+        $user = User::factory()->create(['role' => 'user', 'is_active' => true]);
+        $user->profile()->update(['points_balance' => 10]);
+        $reward = Reward::factory()->create(['points_cost' => 20, 'stock' => 3, 'is_active' => true]);
+
+        $this->actingAs($user)->from(route('user.wallet'))
+            ->post(route('user.rewards.redeem', $reward), ['request_key' => (string) \Illuminate\Support\Str::uuid()])
+            ->assertRedirect(route('user.wallet'))->assertSessionHasErrors('redeem');
+        $this->from(route('user.wallet'))->post(route('user.rewards.redeem', $reward), [])
+            ->assertRedirect(route('user.wallet'))->assertSessionHasErrors('request_key');
+
+        $this->assertSame(10, (int) $user->profile()->firstOrFail()->points_balance);
+        $this->assertSame(3, (int) $reward->fresh()->stock);
+        $this->assertSame(0, PointTransaction::where('user_id', $user->id)->where('type', 'redeemed')->count());
     }
 }

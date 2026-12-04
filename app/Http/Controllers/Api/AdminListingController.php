@@ -53,7 +53,7 @@ class AdminListingController extends AdminApiController
         $this->audit('listing.created', $product, $data);
 
         return response()->json([
-            'data' => $this->serialize($product->load(['seller:id,name', 'category:id,name_en,name_ar'])
+            'data' => $this->serialize($product->load(['seller:id,name', 'category:id,name_en,name_ar', 'primaryImage'])
                 ->loadCount('orders')),
             'message' => __('admin.listing_saved'),
         ], 201);
@@ -140,6 +140,7 @@ class AdminListingController extends AdminApiController
             'price' => $product->price,
             'grade' => $product->grade,
             'condition' => $product->condition,
+            'primary_image_url' => $product->primaryImage?->url,
             'stock' => $product->stock,
             'status' => $product->status,
             'orders_count' => $product->orders_count ?? 0,

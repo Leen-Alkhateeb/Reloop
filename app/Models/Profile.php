@@ -11,6 +11,7 @@ class Profile extends Model
         'user_id', 'profile_image', 'phone', 'city', 'address', 'bio',
         'points_balance', 'lifetime_points', 'level', 'locale', 'theme',
         'share_purchase_activity',
+        'display_name_ar', 'display_name_en',
     ];
 
     public function user(): BelongsTo

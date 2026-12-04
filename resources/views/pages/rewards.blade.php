@@ -1,14 +1,54 @@
 @extends('layouts.app')
-@section('title',__('ui.eco_wallet'))
+@section('title', __('ui.eco_wallet'))
 @section('content')
-<section class="max-w-7xl mx-auto px-4 py-12"><div><span class="section-kicker">{{ __('ui.eco_wallet') }}</span><h1 class="mt-2 text-4xl font-bold">{{ __('ui.available_rewards') }}</h1></div>
-@if(auth()->check() && auth()->user()->role==='user')
-@php($current=(int)($profile?->points_balance ?? 0))
-@php($cycle=$current%100)
-@php($toNext=100-$cycle)
-<div class="mt-7 rounded-2xl bg-gray-900 p-7 text-white"><span class="text-sm text-lime-300">{{ __('ui.available_points') }}</span><strong class="block text-5xl">{{ number_format($current) }}</strong><div class="mt-5"><div class="mb-2 flex justify-between text-xs"><span>{{ __('ui.reward_cycle_progress') }}</span><strong>{{ __('ui.reward_cycle_points',['current'=>$cycle]) }}</strong></div><div class="h-2 overflow-hidden rounded-full bg-white/15"><div class="h-full rounded-full bg-lime-300 transition-all" style="width:{{ $cycle }}%"></div></div><p class="mt-3 text-sm text-zinc-300">{{ __('ui.points_until_milestone',['count'=>$toNext]) }}</p></div></div>
-@elseif(!auth()->check())<div class="mt-7 rounded-2xl border p-6"><p>{{ __('ui.login_to_wallet') }}</p><a href="{{ route('login') }}" class="mt-4 inline-block rounded-xl bg-gray-900 px-5 py-3 text-white">{{ __('ui.login') }}</a></div>@endif
-<h2 class="mt-10 text-2xl font-bold">{{ __('ui.available_rewards') }}</h2>@if(session('status'))<p class="mt-4 rounded-xl border border-lime-200 bg-lime-50 px-4 py-3 text-sm font-semibold text-lime-900" role="status">{{ session('status') }}</p>@endif@if($errors->has('redeem'))<p class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">{{ $errors->first('redeem') }}</p>@endif@if($rewards->count())<div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">@foreach($rewards as $reward)<article class="rounded-2xl border border-zinc-200 bg-white p-5"><h3 class="font-bold">{{ $reward->localized_name }}</h3><p class="mt-2 min-h-12 text-sm text-zinc-600">{{ $reward->localized_description }}</p><div class="mt-4 flex items-center justify-between"><strong class="text-lime-700">{{ $reward->points_cost }} {{ __('ui.points_short') }}</strong>@if(auth()->check() && auth()->user()->role==='user')<form method="POST" action="{{ route('user.rewards.redeem',$reward) }}" data-redeem-form>@csrf<input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}"><button type="submit" data-redeem-submit class="rounded-xl border border-zinc-300 px-3 py-2 text-sm font-semibold">{{ __('ui.redeem') }}</button></form>@endif</div></article>@endforeach</div>{{ $rewards->links() }}@else<div class="mt-5 rounded-2xl border border-dashed p-8 text-center text-zinc-500">{{ __('ui.no_rewards_available') }}</div>@endif
-@if(auth()->check() && auth()->user()->role==='user')<h2 class="mt-10 text-2xl font-bold">{{ __('ui.transaction_history') }}</h2><div class="mt-4 overflow-x-auto rounded-2xl border border-zinc-200 bg-white">@if($transactions->count())<table class="w-full text-left text-sm"><thead class="border-b text-zinc-500"><tr><th class="p-4">{{ __('ui.type') }}</th><th class="p-4">{{ __('ui.points') }}</th><th class="p-4">{{ __('ui.balance') }}</th><th class="p-4">{{ __('ui.date') }}</th></tr></thead><tbody>@foreach($transactions as $t)<tr class="border-b last:border-0"><td class="p-4">{{ __('ui.transaction_'.$t->type) }}</td><td class="p-4">{{ $t->points }}</td><td class="p-4">{{ $t->balance_after }}</td><td class="p-4">{{ $t->created_at->diffForHumans() }}</td></tr>@endforeach</tbody></table>{{ $transactions->links() }}@else<p class="p-6 text-zinc-500">{{ __('ui.no_transactions') }}</p>@endif</div>@endif
-</section>@endsection
-@push('scripts')<script>document.querySelectorAll('[data-redeem-form]').forEach(form=>form.addEventListener('submit',()=>{const button=form.querySelector('[data-redeem-submit]');if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Processing…';}}));</script>@endpush
+@php($isMember = auth()->check() && auth()->user()->role === 'user')
+@php($current = (int) ($profile?->points_balance ?? 0))
+@php($cycle = $current % 100)
+@php($toNext = 100 - $cycle)
+<section class="eco-page mx-auto max-w-7xl px-4 py-8 lg:px-6 lg:py-12">
+    <header class="eco-page-heading"><div><span class="eco-eyebrow"><span class="material-symbols-outlined" aria-hidden="true">eco</span>{{ __('ui.eco_wallet') }}</span><h1>{{ __('ui.available_rewards') }}</h1><p>{{ __('ui.eco_wallet_intro') }}</p></div><span class="eco-heading-mark material-symbols-outlined" aria-hidden="true">redeem</span></header>
+
+    @if(session('status'))<p class="eco-status" role="status">{{ session('status') }}</p>@endif
+    @if($errors->has('redeem'))<p class="eco-error" role="alert">{{ $errors->first('redeem') }}</p>@endif
+
+    @if($isMember)
+        <section class="eco-balance-panel">
+            <div class="eco-balance-copy"><span>{{ __('ui.available_points') }}</span><strong>{{ number_format($current) }} <small>{{ __('ui.points_short') }}</small></strong><p>{{ __('ui.points_until_milestone', ['count' => $toNext]) }}</p><a href="{{ route('user.wallet') }}">{{ __('ui.eco_wallet_title') }}<span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a></div>
+            <div class="eco-progress-ring" role="progressbar" aria-label="{{ __('ui.reward_cycle_progress') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $cycle }}" style="--eco-progress:{{ $cycle }}%"><div><strong>{{ $cycle }}</strong><span>/ 100</span></div></div>
+            <div class="eco-progress-copy"><span class="material-symbols-outlined" aria-hidden="true">trending_up</span><p>{{ __('ui.reward_cycle_progress') }}</p></div>
+        </section>
+    @elseif(!auth()->check())
+        <section class="eco-guest-card"><span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span><p>{{ __('ui.login_to_wallet') }}</p><a href="{{ route('login') }}">{{ __('ui.login') }}<span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a></section>
+    @endif
+
+    <div class="eco-section-heading"><div><span class="eco-eyebrow">{{ __('ui.eco_wallet') }}</span><h2>{{ __('ui.available_rewards') }}</h2></div><span>{{ $rewards->total() }}</span></div>
+    @if($rewards->count())
+        <div class="eco-reward-grid" data-lazy-list="rewards" aria-busy="false">
+            @foreach($rewards as $reward)
+                <article class="eco-reward-card"><span class="eco-reward-art"><span class="material-symbols-outlined" aria-hidden="true">redeem</span><i></i></span><div class="eco-reward-info"><span class="eco-reward-label">{{ __('ui.eco_reward_label') }}</span><h3>{{ $reward->localized_name }}</h3><p>{{ $reward->localized_description }}</p><div class="eco-reward-footer"><strong>{{ number_format($reward->points_cost) }} <small>{{ __('ui.points_short') }}</small></strong>
+                    @if($isMember)<form method="POST" action="{{ route('user.rewards.redeem',$reward) }}" data-redeem-form>@csrf<input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}"><button type="submit" data-redeem-submit {{ $current < $reward->points_cost ? 'disabled' : '' }}>{{ __('ui.redeem') }}<span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></button></form>@endif
+                </div></div></article>
+            @endforeach
+        </div>
+        <div class="eco-pagination" data-lazy-pagination="rewards">{{ $rewards->links() }}</div>
+    @else
+        <div class="eco-empty"><span class="material-symbols-outlined" aria-hidden="true">redeem</span><p>{{ __('ui.no_rewards_available') }}</p></div>
+    @endif
+
+    @if($isMember)
+        <section class="eco-history-section"><div class="eco-section-heading"><div><span class="eco-eyebrow">{{ __('ui.eco_wallet_title') }}</span><h2>{{ __('ui.transaction_history') }}</h2></div><span class="material-symbols-outlined" aria-hidden="true">history</span></div>
+            <div class="eco-history-list" data-lazy-list="transactions" aria-busy="false">
+                @forelse($transactions as $transaction)
+                    <article class="eco-history-row"><span class="eco-history-icon {{ $transaction->points < 0 ? 'is-debit' : 'is-credit' }}"><span class="material-symbols-outlined" aria-hidden="true">{{ $transaction->points < 0 ? 'south_west' : 'north_east' }}</span></span><span class="eco-history-main"><strong>{{ __('ui.transaction_'.$transaction->type) }}</strong><small>{{ $transaction->created_at->format('M j, Y') }}</small></span><strong class="eco-history-points {{ $transaction->points < 0 ? 'is-debit' : 'is-credit' }}">{{ $transaction->points > 0 ? '+' : '' }}{{ number_format($transaction->points) }} <small>{{ __('ui.points_short') }}</small></strong><span class="eco-history-balance">{{ __('ui.balance') }} <strong>{{ number_format($transaction->balance_after) }}</strong></span></article>
+                @empty
+                    <p class="eco-history-empty">{{ __('ui.no_transactions') }}</p>
+                @endforelse
+            </div>
+            @if($transactions->hasPages())<div class="eco-pagination" data-lazy-pagination="transactions">{{ $transactions->links() }}</div>@endif
+        </section>
+    @endif
+</section>
+@endsection
+@push('scripts')
+<script>document.querySelectorAll('[data-redeem-form]').forEach(form=>form.addEventListener('submit',()=>{const button=form.querySelector('[data-redeem-submit]');if(button){button.disabled=true;button.setAttribute('aria-busy','true');}}));</script>
+@endpush

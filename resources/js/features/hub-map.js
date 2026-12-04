@@ -17,6 +17,7 @@ if (panel && mapElement && statusElement && locationButton) {
     let Leaflet;
     let userMarker;
     let pendingPosition;
+    let mapLoading;
 
     const dayIndex = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
     const openAt = (schedule, now = new Date()) => {
@@ -192,7 +193,10 @@ if (panel && mapElement && statusElement && locationButton) {
             toggle.setAttribute('aria-pressed', String(active));
             toggle.classList.toggle('is-active', active);
         });
-        if (showMap && map) setTimeout(() => map.invalidateSize(), 0);
+        if (showMap) {
+            if (!map && !mapLoading) mapLoading = initializeMap();
+            if (map) setTimeout(() => map.invalidateSize(), 0);
+        }
     }));
 
     document.querySelectorAll('[data-hub-select]').forEach((button) => {
@@ -231,7 +235,7 @@ if (panel && mapElement && statusElement && locationButton) {
         }
     });
 
-    (async () => {
+    const initializeMap = async () => {
         try {
             const leafletModule = await import('leaflet');
             Leaflet = leafletModule.default;
@@ -287,5 +291,5 @@ if (panel && mapElement && statusElement && locationButton) {
             mapElement.classList.add('hub-map-load-error');
             showStatus(panel.dataset.mapUnavailable);
         }
-    })();
+    };
 }

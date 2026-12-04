@@ -16,7 +16,7 @@ class DevelopmentCommunityCommentSeeder extends Seeder
             return;
         }
 
-        $post = CommunityPost::where('body', 'Development sample: this fictional account shares a reusable laptop example.')
+        $post = CommunityPost::where('body', 'I shared my experience with this reusable laptop.')
             ->first();
 
         if (! $post) {
@@ -27,9 +27,9 @@ class DevelopmentCommunityCommentSeeder extends Seeder
             ->get()
             ->keyBy('email');
         $samples = [
-            ['seller@example.com', 'Fictional development comment.'],
-            ['buyer@example.com', 'Development sample: the inspection notes helped me compare repair options.'],
-            ['member@example.com', 'Development sample: glad this laptop can stay in use.'],
+            ['seller@example.com', 'The laptop has been reliable for work and study.'],
+            ['buyer@example.com', 'The inspection notes helped me compare repair options.'],
+            ['member@example.com', 'Glad this laptop can stay in use.'],
         ];
 
         foreach ($samples as [$email, $body]) {
