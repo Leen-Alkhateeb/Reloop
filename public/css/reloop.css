@@ -2101,3 +2101,24 @@ html[data-theme="dark"] .admin-left-collapse{border-color:#3d493e;background:#22
 .instant-repair-contact-card small{color:#73806d;font-size:.72rem;font-weight:700}
 .instant-repair-contact-card strong{overflow-wrap:anywhere;font-size:.94rem}
 @media(max-width:640px){.instant-repair-contact{grid-template-columns:minmax(0,1fr);gap:.65rem}.instant-repair-contact-card{width:100%;padding:.85rem}.instant-repair-actions{align-items:stretch;flex-direction:column}.instant-repair-actions>a{width:100%;justify-content:center}}
+
+/* Inventory chart layout: use the card height and give the donut room to read. */
+.admin-dashboard [data-dashboard-categories]:has(.admin-category-donut){grid-template-columns:minmax(220px,260px) minmax(0,1fr)!important;align-items:stretch;gap:1rem!important;align-content:stretch}
+.admin-dashboard .admin-category-donut{grid-column:1!important;grid-row:1!important;width:240px!important;height:240px!important;max-width:100%;margin:auto!important}
+.admin-dashboard .admin-category-list{grid-column:2!important;grid-row:1!important;align-content:space-between;gap:8px!important}
+@media(max-width:760px){.admin-dashboard [data-dashboard-categories]:has(.admin-category-donut){grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important;align-items:center}.admin-dashboard .admin-category-donut{grid-column:1!important;grid-row:1!important;width:200px!important;height:200px!important}.admin-dashboard .admin-category-list{grid-column:2!important;grid-row:1!important}}
+@media(max-width:520px){.admin-dashboard [data-dashboard-categories]:has(.admin-category-donut){grid-template-columns:1fr!important;justify-items:stretch}.admin-dashboard .admin-category-donut{grid-column:1!important;grid-row:1!important;width:220px!important;height:220px!important}.admin-dashboard .admin-category-list{grid-column:1!important;grid-row:2!important}}
+
+/* Improve inventory category readability beside the enlarged donut. */
+.admin-dashboard .admin-category-list{gap:12px!important}
+.admin-dashboard .admin-category-list .admin-breakdown-item{gap:8px!important;padding:5px 6px!important}
+.admin-dashboard .admin-category-list .admin-breakdown-label{font-size:14px!important;line-height:1.35}
+.admin-dashboard .admin-category-list .admin-breakdown-label strong{font-size:15px!important}
+.admin-dashboard .admin-category-list .admin-category-name{gap:9px}
+.admin-dashboard .admin-category-list .admin-category-name i{width:11px;height:11px}
+.admin-dashboard .admin-category-list .admin-breakdown-track{height:9px!important}
+.admin-dashboard .admin-category-list .admin-categories-toggle{padding:8px 6px;font-size:13px}
+.admin-dashboard .admin-category-list .admin-categories-toggle span{font-size:20px}
+.admin-dashboard .admin-category-center strong{font-size:26px!important}
+.admin-dashboard .admin-category-center small{font-size:12px!important}
+@media(max-width:520px){.admin-dashboard .admin-category-list .admin-breakdown-label{font-size:13px!important}.admin-dashboard .admin-category-list .admin-breakdown-label strong{font-size:14px!important}}

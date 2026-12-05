@@ -1,3 +1,5 @@
+import { chartTokens, createChartTooltip, createEmptyState, createErrorState, createLegendButton, formatAxisCurrency, formatCurrency, formatMonth } from './admin-dashboard-charts';
+
 const root = document.querySelector('[data-admin-module]');
 const configElement = document.getElementById('admin-api-config');
 
@@ -99,8 +101,12 @@ if (root && configElement) {
         };
         const options = { method, headers, credentials: 'same-origin' };
         if (body !== null) {
-            headers['Content-Type'] = 'application/json';
-            options.body = JSON.stringify(body);
+            if (body instanceof FormData) {
+                options.body = body;
+            } else {
+                headers['Content-Type'] = 'application/json';
+                options.body = JSON.stringify(body);
+            }
         }
 
         const response = await fetch(url, options);
@@ -191,6 +197,7 @@ if (root && configElement) {
             { name: 'condition', label: labels.condition, type: 'product-condition', required: true },
             { name: 'stock', label: labels.stock, type: 'number', min: 0, required: true },
             { name: 'status', label: labels.status, type: 'listing-status', required: true },
+            { name: 'photo', label: labels.primary_image, type: 'image' },
         ];
         if (kind === 'hubs') return [
             { name: 'name', label: labels.name, type: 'text', required: true },
@@ -240,6 +247,12 @@ if (root && configElement) {
         if (field.type === 'textarea') {
             return `<label class="block text-sm font-semibold sm:col-span-2" for="${id}">${label}<textarea id="${id}" name="${field.name}" rows="3" class="mt-1 w-full rounded-xl border-zinc-300">${escapeHtml(value)}</textarea></label>`;
         }
+        if (field.type === 'image') {
+            const preview = item?.primary_image_url
+                ? `<img src="${escapeHtml(item.primary_image_url)}" alt="${escapeHtml(item.localized_name || labels.listing_devices)}" class="admin-image-preview" data-listing-image-preview>`
+                : `<div class="admin-image-preview admin-image-preview-empty" data-listing-image-placeholder><span class="material-symbols-outlined" aria-hidden="true">image</span><span>${escapeHtml(labels.no_image)}</span></div>`;
+            return `<div class="admin-image-field sm:col-span-2"><span class="admin-image-field-label">${label}</span><div class="admin-image-field-body">${preview}<label class="admin-image-upload"><span class="material-symbols-outlined" aria-hidden="true">upload</span><span>${escapeHtml(labels.choose_image)}</span><input id="${id}" type="file" name="${field.name}" accept="image/jpeg,image/png,image/webp" data-listing-image-upload></label></div><p class="admin-image-help">${escapeHtml(labels.image_requirements)}</p></div>`;
+        }
         if (['category', 'grade', 'product-condition', 'listing-status'].includes(field.type)) {
             return `<label class="block text-sm font-semibold" for="${id}">${label}<select id="${id}" name="${field.name}" ${field.required ? 'required' : ''} class="mt-1 w-full rounded-xl border-zinc-300">${selectOptions(field, item)}</select></label>`;
         }
@@ -266,12 +279,36 @@ if (root && configElement) {
         try {
             if (moduleName === 'listings') await loadCategoryOptions();
             const schema = fieldSchema(moduleName);
+            const previousPreviewUrl = form.querySelector('[data-listing-image-upload]')?.dataset.previewUrl;
+            if (previousPreviewUrl) URL.revokeObjectURL(previousPreviewUrl);
             form.dataset.itemId = item?.id ?? '';
             form.querySelector('[data-admin-dialog-title]').textContent = item ? labels.edit : labels.create;
             form.querySelector('[data-admin-form-errors]').textContent = '';
             form.querySelector('[data-admin-form-fields]').innerHTML = schema
                 .map((field) => renderField(field, item, moduleName))
                 .join('');
+            const imageInput = form.querySelector('[data-listing-image-upload]');
+            dialog.addEventListener('close', () => {
+                const previewUrl = imageInput?.dataset.previewUrl;
+                if (previewUrl) URL.revokeObjectURL(previewUrl);
+            }, { once: true });
+            imageInput?.addEventListener('change', () => {
+                const file = imageInput.files?.[0];
+                if (!file) return;
+                const previousUrl = imageInput.dataset.previewUrl;
+                if (previousUrl) URL.revokeObjectURL(previousUrl);
+                const previewUrl = URL.createObjectURL(file);
+                imageInput.dataset.previewUrl = previewUrl;
+                let preview = form.querySelector('[data-listing-image-preview]');
+                if (!preview) {
+                    preview = document.createElement('img');
+                    preview.className = 'admin-image-preview';
+                    preview.dataset.listingImagePreview = '';
+                    form.querySelector('[data-listing-image-placeholder]')?.replaceWith(preview);
+                }
+                preview.src = previewUrl;
+                preview.alt = file.name;
+            });
             dialog.showModal();
         } catch (error) {
             displayMessage(message, error.message || labels.load_failed, true);
@@ -283,6 +320,7 @@ if (root && configElement) {
         const schema = fieldSchema(moduleName).filter((field) => !field.createOnly || !id);
         const body = {};
         schema.forEach((field) => {
+            if (field.type === 'image') return;
             const input = form.elements.namedItem(field.name);
             if (!input) return;
             if (field.type === 'checkbox') {
@@ -301,7 +339,17 @@ if (root && configElement) {
         button.textContent = labels.saving;
         errors.textContent = '';
         try {
-            const payload = await request(url, id ? 'PATCH' : 'POST', body);
+            const photo = form.elements.namedItem('photo')?.files?.[0];
+            let payload;
+            if (moduleName === 'listings' && photo) {
+                const formData = new FormData();
+                Object.entries(body).forEach(([name, value]) => formData.append(name, value === true ? '1' : value === false ? '0' : String(value ?? '')));
+                formData.append('photo', photo);
+                if (id) formData.append('_method', 'PATCH');
+                payload = await request(url, 'POST', formData);
+            } else {
+                payload = await request(url, id ? 'PATCH' : 'POST', body);
+            }
             root.querySelector('[data-admin-dialog]')?.close();
             displayMessage(message, payload.message || labels.request_failed);
             await loadCollection(state.page, false);
@@ -378,9 +426,12 @@ if (root && configElement) {
         if (!append) showSkeletons(target, 4);
         if (clearMessage) displayMessage(message, '');
         try {
-            if (moduleName === 'listings') await loadCategoryOptions();
             const params = filterParams(page);
-            const payload = await request(`${paths[moduleName].index}?${params}`);
+            const collectionRequest = request(`${paths[moduleName].index}?${params}`);
+            const [payload] = await Promise.all([
+                collectionRequest,
+                moduleName === 'listings' ? loadCategoryOptions() : Promise.resolve(),
+            ]);
             payload.data.forEach((item) => state.items.set(String(item.id), item));
             const markup = payload.data.length
                 ? renderCollection(payload.data)
@@ -409,6 +460,14 @@ if (root && configElement) {
         const orderStatusTarget = root.querySelector('[data-dashboard-order-status]');
         const inspectionStatusTarget = root.querySelector('[data-dashboard-inspection-status]');
         displayMessage(message, '');
+        root.querySelector('[data-dashboard-sales-plot]')?.querySelector('.admin-chart-empty-state')?.remove();
+        root.querySelector('[data-dashboard-activity-wrap]')?.querySelector('.admin-chart-empty-state')?.remove();
+        root.querySelector('[data-dashboard-chart]')?.removeAttribute('hidden');
+        activityChart?.removeAttribute('hidden');
+        root.querySelector('[data-dashboard-sales-plot]')?.setAttribute('aria-busy', 'true');
+        root.querySelector('[data-dashboard-activity-wrap]')?.setAttribute('aria-busy', 'true');
+        if (categoriesTarget?.querySelector('.admin-chart-empty-state.is-error')) categoriesTarget.innerHTML = '<div class="admin-chart-skeleton"></div><div class="admin-chart-skeleton"></div><div class="admin-chart-skeleton"></div>';
+        categoriesTarget?.setAttribute('aria-busy', 'true');
 
         try {
             const payload = await request(paths.dashboard);
@@ -424,75 +483,287 @@ if (root && configElement) {
             ];
             statsTarget.innerHTML = stats.map(([title, value, icon]) => `<article class="admin-stat"><span class="admin-stat-icon"><span class="material-symbols-outlined" aria-hidden="true">${icon}</span></span><span class="admin-stat-copy"><span>${escapeHtml(title)}</span><strong>${escapeHtml(value)}</strong></span></article>`).join('');
             statsTarget.setAttribute('aria-busy', 'false');
+            const locale = document.documentElement.lang || 'en';
+            const monthlySalesAmounts = (data.monthly_sales || []).map((point) => Math.max(0, Number(point.amount) || 0));
+            const sparklineMaximum = Math.max(1, ...monthlySalesAmounts);
+            const sparklinePath = monthlySalesAmounts.map((amount, index) => {
+                const x = monthlySalesAmounts.length < 2 ? 50 : (index / (monthlySalesAmounts.length - 1)) * 100;
+                const y = 22 - (amount / sparklineMaximum) * 19;
+                return `${index === 0 ? 'M' : 'L'} ${x} ${y}`;
+            }).join(' ');
             financialTarget.innerHTML = [
                 [labels.completed_sales, data.financial.sales],
                 [labels.commission, data.financial.commission],
                 [labels.seller_net, data.financial.seller_net],
-            ].map(([title, value]) => `<article class="admin-money"><span>${escapeHtml(title)}</span><strong>${formatMoney(value)} JOD</strong></article>`).join('');
+            ].map(([title, value], index) => `<article class="admin-money"><span>${escapeHtml(title)}</span><strong class="tabular-nums">${escapeHtml(formatCurrency(value, locale))}</strong>${index === 0 && monthlySalesAmounts.length ? `<svg class="admin-money-sparkline" viewBox="0 0 100 24" role="img" aria-label="${escapeHtml(labels.sales_performance)}"><path d="${sparklinePath}"/></svg>` : ''}</article>`).join('');
             financialTarget.setAttribute('aria-busy', 'false');
             const salesTotal = root.querySelector('[data-dashboard-sales-total]');
-            if (salesTotal) salesTotal.textContent = `${formatMoney(data.financial.sales)} JOD`;
+            if (salesTotal) salesTotal.textContent = formatCurrency(data.financial.sales, locale);
+
             const chartPoints = data.monthly_sales || [];
             const salesChart = root.querySelector('[data-dashboard-chart]');
+            const salesPlot = root.querySelector('[data-dashboard-sales-plot]');
+            const salesSummary = root.querySelector('[data-dashboard-sales-summary]');
             const chartLabels = root.querySelector('[data-dashboard-chart-labels]');
-            if (salesChart && chartPoints.length) {
-                const maximum = Math.max(1, ...chartPoints.map((point) => Number(point.amount) || 0));
-                const xStart = 72;
-                const xWidth = 632;
-                const yTop = 22;
-                const yBase = 158;
-                const plotHeight = yBase - yTop;
-                const step = xWidth / chartPoints.length;
-                const barWidth = Math.min(54, step * 0.5);
-                const grid = [0, 0.5, 1].map((ratio) => {
-                    const y = yBase - plotHeight * ratio;
-                    const amount = maximum * ratio;
-                    return `<line class="admin-svg-grid" x1="${xStart}" y1="${y}" x2="710" y2="${y}"/><text class="admin-svg-axis" x="${xStart - 10}" y="${y + 4}" text-anchor="end">${escapeHtml(formatMoney(amount))}</text>`;
-                }).join('');
-                const bars = chartPoints.map((point, index) => {
-                    const amount = Math.max(0, Number(point.amount) || 0);
-                    const height = amount ? Math.max(3, (amount / maximum) * plotHeight) : 0;
-                    const x = xStart + (index * step) + ((step - barWidth) / 2);
-                    const y = yBase - height;
-                    const tone = amount === maximum && amount > 0 ? 'is-peak' : '';
-                    return `<rect class="admin-sales-bar ${tone}" x="${x}" y="${y}" width="${barWidth}" height="${height}" rx="8"><title>${escapeHtml(point.label)} · ${formatMoney(amount)} JOD</title></rect>`;
-                }).join('');
-                salesChart.innerHTML = `${grid}<line class="admin-svg-baseline" x1="${xStart}" y1="${yBase}" x2="710" y2="${yBase}"/>${bars}`;
-                if (chartLabels) chartLabels.innerHTML = chartPoints.map((point) => `<span>${escapeHtml(point.label)}</span>`).join('');
+            const salesTooltip = createChartTooltip('admin-chart-tooltip-sales');
+            salesPlot?.append(salesTooltip);
+            const hideSalesTooltip = () => {
+                salesTooltip.hidden = true;
+                salesChart?.querySelector('.admin-chart-cursor')?.setAttribute('visibility', 'hidden');
+            };
+            salesPlot?.querySelector('.admin-chart-empty-state')?.remove();
+            if (!chartPoints.length) {
+                salesChart.hidden = true;
+                salesPlot?.append(createEmptyState(labels.chart_no_data));
+                if (salesSummary) salesSummary.textContent = labels.chart_no_data;
+            } else {
+                salesChart.hidden = false;
+                const displayChartPoints = document.documentElement.dir === 'rtl' ? [...chartPoints].reverse() : chartPoints;
+                const amounts = displayChartPoints.map((point) => Math.max(0, Number(point.amount) || 0));
+                const rawMaximum = Math.max(0, ...amounts);
+                if (rawMaximum === 0) {
+                    salesChart.hidden = true;
+                    salesPlot?.append(createEmptyState(labels.chart_all_zero));
+                    if (salesSummary) salesSummary.textContent = labels.chart_all_zero;
+                } else {
+                    const approximateStep = rawMaximum / 3;
+                    const magnitude = 10 ** Math.floor(Math.log10(approximateStep));
+                    const niceStep = [1, 2, 2.5, 5, 10].map((factor) => factor * magnitude).find((step) => step >= approximateStep) || magnitude * 10;
+                    const maximum = Math.max(3 * niceStep, Math.ceil(rawMaximum / niceStep) * niceStep);
+                    const xStart = 72;
+                    const xEnd = 704;
+                    const yTop = 20;
+                    const yBase = 158;
+                    const plotHeight = yBase - yTop;
+                const stepX = displayChartPoints.length > 1 ? (xEnd - xStart) / (displayChartPoints.length - 1) : 0;
+                const points = displayChartPoints.map((point, index) => ({
+                    x: displayChartPoints.length === 1 ? (xStart + xEnd) / 2 : xStart + index * stepX,
+                        y: yBase - (amounts[index] / maximum) * plotHeight,
+                        amount: amounts[index],
+                        label: point.label,
+                    }));
+                    const ticks = Array.from({ length: 4 }, (_, index) => {
+                        const amount = niceStep * index;
+                        const y = yBase - (amount / maximum) * plotHeight;
+                        return `<line class="admin-svg-grid" x1="${xStart}" y1="${y}" x2="${xEnd}" y2="${y}"/><text class="admin-svg-axis" x="${xStart - 10}" y="${y + 4}" text-anchor="end">${escapeHtml(formatAxisCurrency(amount, locale))}</text>`;
+                    }).join('');
+                    const smoothPath = points.length < 3
+                        ? points.map(({ x, y }, index) => `${index ? 'L' : 'M'} ${x} ${y}`).join(' ')
+                        : points.reduce((path, point, index) => {
+                            if (index === 0) return `M ${point.x} ${point.y}`;
+                            const previous = points[index - 1];
+                            const before = points[Math.max(0, index - 2)];
+                            const after = points[Math.min(points.length - 1, index + 1)];
+                            const controlOneX = previous.x + (point.x - before.x) / 6;
+                            const controlOneY = previous.y + (point.y - before.y) / 6;
+                            const controlTwoX = point.x - (after.x - previous.x) / 6;
+                            const controlTwoY = point.y - (after.y - previous.y) / 6;
+                            return `${path} C ${controlOneX} ${controlOneY}, ${controlTwoX} ${controlTwoY}, ${point.x} ${point.y}`;
+                        }, '');
+                    const areaPath = `${smoothPath} L ${points.at(-1).x} ${yBase} L ${points[0].x} ${yBase} Z`;
+                    const peakIndex = amounts.indexOf(rawMaximum);
+                    const markers = points.map((point, index) => `<circle class="admin-sales-point ${index === peakIndex ? 'is-peak' : ''}" cx="${point.x}" cy="${point.y}" r="${index === peakIndex ? 5 : 4}" tabindex="0" role="img" aria-label="${escapeHtml(formatMonth(point.label, locale))}: ${escapeHtml(formatCurrency(point.amount, locale))}" data-sales-point="${index}"><title>${escapeHtml(formatMonth(point.label, locale))}: ${escapeHtml(formatCurrency(point.amount, locale))}</title></circle>`).join('');
+                    const peak = points[peakIndex];
+                    const peakLabel = `<text class="admin-chart-peak-label" x="${peak.x}" y="${Math.max(12, peak.y - 13)}" text-anchor="middle">${escapeHtml(formatAxisCurrency(peak.amount, locale))}</text>`;
+                    salesChart.innerHTML = `<defs><linearGradient id="salesAreaFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--chart-primary)" stop-opacity=".28"/><stop offset="100%" stop-color="var(--chart-primary)" stop-opacity=".015"/></linearGradient></defs>${ticks}<line class="admin-svg-baseline" x1="${xStart}" y1="${yBase}" x2="${xEnd}" y2="${yBase}"/><path class="admin-sales-area" d="${areaPath}"/><path class="admin-sales-line" pathLength="1" d="${smoothPath}"/><line class="admin-chart-cursor" y1="18" y2="160" visibility="hidden"/>${markers}${peakLabel}`;
+                    const cursor = salesChart.querySelector('.admin-chart-cursor');
+                    salesChart.querySelectorAll('[data-sales-point]').forEach((marker) => {
+                        const point = points[Number(marker.dataset.salesPoint)];
+                        const show = () => {
+                            salesTooltip.innerHTML = `<strong>${escapeHtml(formatMonth(point.label, locale))}</strong><span>${escapeHtml(formatCurrency(point.amount, locale))}</span>`;
+                            salesTooltip.hidden = false;
+                            salesTooltip.style.left = `${(point.x / 720) * 100}%`;
+                            salesTooltip.style.top = `${Math.max(2, (point.y / 190) * 100)}%`;
+                            cursor.setAttribute('x1', point.x);
+                            cursor.setAttribute('x2', point.x);
+                            cursor.setAttribute('visibility', 'visible');
+                        };
+                        marker.addEventListener('pointerenter', show);
+                        marker.addEventListener('pointerleave', hideSalesTooltip);
+                        marker.addEventListener('focus', show);
+                        marker.addEventListener('blur', hideSalesTooltip);
+                    });
+                    if (chartLabels) chartLabels.innerHTML = displayChartPoints.map((point) => `<span>${escapeHtml(formatMonth(point.label, locale))}</span>`).join('');
+                    if (salesSummary) salesSummary.textContent = `${labels.sales_performance}: ${displayChartPoints.map((point, index) => `${formatMonth(point.label, locale)} ${formatCurrency(amounts[index], locale)}`).join(', ')}`;
+                }
             }
+            salesPlot?.setAttribute('aria-busy', 'false');
 
             const activityPoints = data.monthly_activity || [];
+            const activityWrap = root.querySelector('[data-dashboard-activity-wrap]');
+            const activityLegend = root.querySelector('[data-dashboard-activity-legend]');
+            const activitySummary = root.querySelector('[data-dashboard-activity-summary]');
+            const activityTooltipSlot = root.querySelector('[data-dashboard-activity-tooltip]');
+            const activityTooltip = createChartTooltip('admin-chart-tooltip-activity');
+            activityTooltipSlot?.append(activityTooltip);
+            const periodSelect = root.querySelector('[data-dashboard-activity-period]');
             const series = [
-                ['users', '#789c48'],
-                ['listings', '#264735'],
-                ['orders', '#5c9580'],
-                ['inspections', '#aacb70'],
+                ['users', labels.chart_new_accounts],
+                ['listings', labels.chart_device_listings],
+                ['orders', labels.orders],
+                ['inspections', labels.inspections],
             ];
-            if (activityChart && activityPoints.length) {
-                const plotStart = 126;
-                const plotWidth = 528;
-                const step = plotWidth / activityPoints.length;
-                const barWidth = Math.min(34, step * 0.46);
-                const rows = series.map(([key, color], seriesIndex) => {
-                    const rowTop = 8 + (seriesIndex * 46);
-                    const baseline = rowTop + 31;
-                    const maximum = Math.max(1, ...activityPoints.map((point) => Number(point[key]) || 0));
-                    const bars = activityPoints.map((point, index) => {
+            const cssTokens = getComputedStyle(document.body);
+            const seriesColors = Object.fromEntries(series.map(([key]) => [key, cssTokens.getPropertyValue(`--chart-${key}`).trim() || chartTokens.series[key]]));
+            const categoryPalette = chartTokens.categories.map((fallback, index) => cssTokens.getPropertyValue(`--chart-category-${index + 1}`).trim() || fallback);
+            const activeSeries = new Set(series.map(([key]) => key));
+            let visibleActivityPoints = activityPoints;
+            const updateActivitySummary = () => {
+                if (activitySummary) activitySummary.textContent = `${labels.platform_activity}: ${visibleActivityPoints.map((point) => `${formatMonth(point.label, locale)} ${series.filter(([key]) => activeSeries.has(key)).map(([key, title]) => `${title} ${Number(point[key]) || 0}`).join(', ')}`).join('; ')}`;
+            };
+            const renderActivity = () => {
+                if (!activityChart) return;
+                const period = Number(periodSelect?.value || 6);
+                visibleActivityPoints = activityPoints.slice(-Math.min(period, activityPoints.length));
+                activityTooltip.hidden = true;
+                activityWrap?.querySelector('.admin-chart-empty-state')?.remove();
+                if (!visibleActivityPoints.length) {
+                    activityChart.hidden = true;
+                    activityWrap?.append(createEmptyState(labels.chart_no_data));
+                    if (activitySummary) activitySummary.textContent = labels.chart_no_data;
+                    activityWrap?.setAttribute('aria-busy', 'false');
+                    return;
+                }
+                const maxValue = Math.max(0, ...visibleActivityPoints.flatMap((point) => series.map(([key]) => Number(point[key]) || 0)));
+                if (maxValue === 0) {
+                    activityChart.hidden = true;
+                    activityWrap?.append(createEmptyState(labels.chart_all_zero));
+                    if (activitySummary) activitySummary.textContent = labels.chart_all_zero;
+                    activityWrap?.setAttribute('aria-busy', 'false');
+                    return;
+                }
+                activityChart.hidden = false;
+                const plotStart = 62;
+                const plotEnd = 704;
+                const yTop = 18;
+                const yBase = 184;
+                const plotHeight = yBase - yTop;
+                const tickStep = Math.max(1, Math.ceil(maxValue / 3));
+                const axisMaximum = tickStep * 3;
+                const grid = Array.from({ length: 4 }, (_, index) => {
+                    const value = tickStep * index;
+                    const y = yBase - (value / axisMaximum) * plotHeight;
+                    return `<line class="admin-svg-grid" x1="${plotStart}" y1="${y}" x2="${plotEnd}" y2="${y}"/><text class="admin-svg-axis" x="${plotStart - 10}" y="${y + 4}" text-anchor="end">${value}</text>`;
+                }).join('');
+                const renderPoints = document.documentElement.dir === 'rtl' ? [...visibleActivityPoints].reverse() : visibleActivityPoints;
+                const groupStep = (plotEnd - plotStart) / renderPoints.length;
+                const groupWidth = Math.min(groupStep * .72, 68);
+                const slotWidth = groupWidth / series.length;
+                const barWidth = Math.max(3, slotWidth - 3);
+                const groups = renderPoints.map((point, pointIndex) => {
+                    const groupStart = plotStart + pointIndex * groupStep + (groupStep - groupWidth) / 2;
+                    const bars = series.filter(([key]) => activeSeries.has(key)).map(([key], visibleIndex, visibleItems) => {
                         const value = Math.max(0, Number(point[key]) || 0);
-                        const height = value ? Math.max(2, (value / maximum) * 23) : 0;
-                        const x = plotStart + (index * step) + ((step - barWidth) / 2);
-                        return `<rect x="${x}" y="${baseline - height}" width="${barWidth}" height="${height}" rx="5" fill="${color}" opacity=".9"><title>${escapeHtml(point.label)} · ${escapeHtml(labels[key])}: ${value}</title></rect>`;
+                        const height = value ? Math.max(2, (value / axisMaximum) * plotHeight) : 0;
+                        const slot = groupWidth / Math.max(1, visibleItems.length);
+                        const x = groupStart + visibleIndex * slot + (slot - barWidth) / 2;
+                        const y = yBase - height;
+                        return `<rect class="admin-activity-bar series-${key}" x="${x}" y="${y}" width="${barWidth}" height="${height}" rx="${Math.min(5, barWidth / 2)}"><title>${escapeHtml(formatMonth(point.label, locale))} · ${escapeHtml(labels[key])}: ${value}</title></rect>`;
                     }).join('');
-                    const latest = Number(activityPoints.at(-1)[key]) || 0;
-                    return `<line class="admin-svg-row" x1="${plotStart}" y1="${baseline}" x2="654" y2="${baseline}"/><text class="admin-svg-row-label" x="0" y="${rowTop + 20}">${escapeHtml(labels[key])}</text>${bars}<text class="admin-svg-row-value" x="710" y="${rowTop + 20}" text-anchor="end">${latest}</text>`;
+                    const sorted = series.map(([key, title]) => ({ key, title, value: Number(point[key]) || 0 })).filter((item) => activeSeries.has(item.key)).sort((a, b) => b.value - a.value);
+                    const tooltipRows = sorted.map((item) => `<span><i style="--tooltip-color:${seriesColors[item.key]}"></i>${escapeHtml(item.title)}<strong>${item.value}</strong></span>`).join('');
+                    const ariaText = sorted.map((item) => `${item.title}: ${item.value}`).join(', ');
+                    const x = plotStart + pointIndex * groupStep + groupStep / 2;
+                    return `<g class="admin-activity-month" data-activity-index="${pointIndex}" tabindex="0" role="group" aria-label="${escapeHtml(formatMonth(point.label, locale))}: ${escapeHtml(ariaText)}"><rect class="admin-activity-hitarea" x="${plotStart + pointIndex * groupStep}" y="${yTop}" width="${groupStep}" height="${yBase - yTop}"/><g>${bars}</g><text class="admin-svg-month" x="${x}" y="212" text-anchor="middle">${escapeHtml(formatMonth(point.label, locale))}</text><title>${escapeHtml(formatMonth(point.label, locale))} · ${escapeHtml(ariaText)}</title></g>`;
                 }).join('');
-                const monthLabels = activityPoints.map((point, index) => {
-                    const x = plotStart + (index * step) + (step / 2);
-                    return `<text class="admin-svg-month" x="${x}" y="207" text-anchor="middle">${escapeHtml(point.label)}</text>`;
-                }).join('');
-                activityChart.innerHTML = `${rows}${monthLabels}`;
-                if (activityLabels) activityLabels.innerHTML = '';
+                activityChart.setAttribute('viewBox', '0 0 720 224');
+                activityChart.innerHTML = `${grid}<line class="admin-svg-baseline" x1="${plotStart}" y1="${yBase}" x2="${plotEnd}" y2="${yBase}"/>${groups}`;
+                activityChart.querySelectorAll('[data-activity-index]').forEach((group) => {
+                    const point = renderPoints[Number(group.dataset.activityIndex)];
+                    const show = () => {
+                        const sorted = series.map(([key, title]) => ({ key, title, value: Number(point[key]) || 0 })).filter((item) => activeSeries.has(item.key)).sort((a, b) => b.value - a.value);
+                        activityTooltip.innerHTML = `<strong>${escapeHtml(formatMonth(point.label, locale))}</strong>${sorted.map((item) => `<span><i style="--tooltip-color:${seriesColors[item.key]}"></i>${escapeHtml(item.title)}<b>${item.value}</b></span>`).join('')}`;
+                        activityTooltip.hidden = false;
+                        const x = (Number(group.dataset.activityIndex) + .5) / renderPoints.length;
+                        activityTooltip.style.left = `${Math.max(16, Math.min(84, x * 100))}%`;
+                        activityTooltip.style.top = '6px';
+                    };
+                    group.addEventListener('pointerenter', show);
+                    group.addEventListener('pointerleave', () => { if (!group.matches(':focus')) activityTooltip.hidden = true; });
+                    group.addEventListener('focus', show);
+                    group.addEventListener('blur', () => { activityTooltip.hidden = true; });
+                });
+                updateActivitySummary();
+                activityWrap?.setAttribute('aria-busy', 'false');
+            };
+            if (activityLegend) {
+                activityLegend.innerHTML = '';
+                series.forEach(([key, title]) => {
+                    const button = createLegendButton(title, key, seriesColors[key]);
+                    button.addEventListener('click', () => {
+                        if (activeSeries.has(key)) activeSeries.delete(key);
+                        else activeSeries.add(key);
+                        button.setAttribute('aria-pressed', String(activeSeries.has(key)));
+                        button.classList.toggle('is-muted', !activeSeries.has(key));
+                        renderActivity();
+                    });
+                    activityLegend.append(button);
+                });
             }
+            periodSelect?.addEventListener('change', renderActivity);
+            renderActivity();
+
+            const categoryRows = (data.listings_by_category || []).map((row) => ({ ...row, count: Math.max(0, Number(row.count) || 0) })).sort((a, b) => b.count - a.count);
+            const categoryTotal = categoryRows.reduce((sum, row) => sum + row.count, 0);
+            let categoriesExpanded = false;
+            const renderCategories = () => {
+                if (!categoriesTarget) return;
+                if (!categoryRows.length || categoryTotal === 0) {
+                    categoriesTarget.replaceChildren(createEmptyState(categoryRows.length ? labels.chart_all_zero : labels.chart_no_data, 'devices'));
+                    categoriesTarget.setAttribute('aria-busy', 'false');
+                    return;
+                }
+                const shownRows = !categoriesExpanded && categoryRows.length > 6
+                    ? [...categoryRows.slice(0, 6), { label: labels.chart_others, count: categoryRows.slice(6).reduce((sum, row) => sum + row.count, 0), isOthers: true }]
+                    : categoryRows;
+                const circumference = 2 * Math.PI * 43;
+                const gap = 3;
+                const drawable = circumference - shownRows.length * gap;
+                let offset = 0;
+                const segments = shownRows.map((row, index) => {
+                    const length = drawable * row.count / categoryTotal;
+                    const segment = `<circle class="admin-category-segment" data-category-index="${index}" cx="56" cy="56" r="43" fill="none" stroke="${categoryPalette[index % categoryPalette.length]}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${length} ${circumference - length}" stroke-dashoffset="${-offset}" tabindex="0" role="button" aria-label="${escapeHtml(row.label)}: ${row.count} (${Math.round(row.count / categoryTotal * 100)}%)"/>`;
+                    offset += length + gap;
+                    return segment;
+                }).join('');
+                const rowsMarkup = shownRows.map((row, index) => {
+                    const color = categoryPalette[index % categoryPalette.length];
+                    const percent = Math.round(row.count / categoryTotal * 100);
+                    return `<button type="button" class="admin-breakdown-item" data-category-index="${index}" aria-label="${escapeHtml(row.label)}: ${row.count}, ${percent}%"><span class="admin-breakdown-label"><span class="admin-category-name"><i style="--category-color:${color}" aria-hidden="true"></i>${escapeHtml(row.label)}</span><strong>${row.count}</strong></span><span class="admin-breakdown-track"><i style="width:${percent}%;--category-color:${color}"></i></span></button>`;
+                }).join('');
+                const expand = categoryRows.length > 6 ? `<button type="button" class="admin-categories-toggle" data-category-expand aria-expanded="${categoriesExpanded}">${escapeHtml(categoriesExpanded ? labels.chart_show_less : labels.chart_show_all)}<span>${categoriesExpanded ? '−' : '+'}</span></button>` : '';
+                categoriesTarget.innerHTML = `<div class="admin-category-donut" role="group" aria-label="${escapeHtml(labels.inventory_by_category)}"><svg viewBox="0 0 112 112"><circle class="admin-category-track" cx="56" cy="56" r="43" fill="none" stroke-width="14"/>${segments}</svg><span class="admin-category-center"><strong data-category-center-value>${categoryTotal}</strong><small data-category-center-label>${escapeHtml(labels.listings)}</small></span></div><div class="admin-category-list">${rowsMarkup}${expand}</div>`;
+                const resetCenter = () => {
+                    categoriesTarget.querySelector('[data-category-center-value]').textContent = categoryTotal;
+                    categoriesTarget.querySelector('[data-category-center-label]').textContent = labels.listings;
+                    categoriesTarget.querySelectorAll('.is-highlighted').forEach((item) => item.classList.remove('is-highlighted'));
+                };
+                categoriesTarget.querySelectorAll('[data-category-index]').forEach((item) => {
+                    const index = Number(item.dataset.categoryIndex);
+                    const row = shownRows[index];
+                    const highlight = () => {
+                        categoriesTarget.querySelectorAll(`[data-category-index="${index}"]`).forEach((match) => match.classList.add('is-highlighted'));
+                        categoriesTarget.querySelector('[data-category-center-value]').textContent = row.count;
+                        categoriesTarget.querySelector('[data-category-center-label]').textContent = `${row.label} · ${Math.round(row.count / categoryTotal * 100)}%`;
+                    };
+                    item.addEventListener('pointerenter', highlight);
+                    item.addEventListener('pointerleave', resetCenter);
+                    item.addEventListener('focus', highlight);
+                    item.addEventListener('blur', resetCenter);
+                    if (item.matches('circle')) item.addEventListener('keydown', (event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            highlight();
+                        }
+                    });
+                });
+                categoriesTarget.querySelector('[data-category-expand]')?.addEventListener('click', () => {
+                    categoriesExpanded = !categoriesExpanded;
+                    renderCategories();
+                });
+                categoriesTarget.setAttribute('aria-busy', 'false');
+            };
+            renderCategories();
             const renderBreakdown = (target, rows, isStatus = false) => {
                 if (!target) return;
                 if (!rows?.length) {
@@ -501,25 +772,13 @@ if (root && configElement) {
                     return;
                 }
                 const max = Math.max(1, ...rows.map((row) => Number(row.count) || 0));
-                const donut = target === categoriesTarget ? (() => {
-                    const total = rows.reduce((sum, row) => sum + (Number(row.count) || 0), 0);
-                    const palette = ['#b5df51', '#84a94d', '#557e4e', '#1e7162', '#55a394', '#9cbd8a'];
-                    let cursor = 0;
-                    const segments = rows.map((row, index) => {
-                        const start = cursor;
-                        cursor += total ? (Number(row.count) || 0) / total * 100 : 0;
-                        return `${palette[index % palette.length]} ${start}% ${cursor}%`;
-                    }).join(', ');
-                    return `<div class="admin-category-donut" style="--donut:${segments}"><span><strong>${total}</strong><small>${escapeHtml(labels.listings)}</small></span></div>`;
-                })() : '';
-                target.innerHTML = donut + rows.map((row, index) => {
+                target.innerHTML = rows.map((row, index) => {
                     const title = isStatus ? localizedStatus(row.status) : row.label;
                     const width = Math.max(4, ((Number(row.count) || 0) / max) * 100);
                     return `<div class="admin-breakdown-item"><div class="admin-breakdown-label"><span>${escapeHtml(title)}</span><strong>${Number(row.count) || 0}</strong></div><div class="admin-breakdown-track"><i class="tone-${index % 4}" style="width:${width}%"></i></div></div>`;
                 }).join('');
                 target.setAttribute('aria-busy', 'false');
             };
-            renderBreakdown(categoriesTarget, data.listings_by_category || []);
             renderBreakdown(orderStatusTarget, data.order_statuses || [], true);
             renderBreakdown(inspectionStatusTarget, data.inspection_statuses || [], true);
 
@@ -533,6 +792,19 @@ if (root && configElement) {
             activityTarget.setAttribute('aria-busy', 'false');
         } catch (error) {
             showErrorPanel(message, error, 'main');
+            const chartError = (target) => {
+                if (!target) return;
+                target.querySelector('svg')?.setAttribute('hidden', 'hidden');
+                target.querySelectorAll('.admin-chart-empty-state').forEach((item) => item.remove());
+                target.append(createErrorState(error.message || labels.load_failed, labels.retry, () => loadDashboard()));
+                target.setAttribute('aria-busy', 'false');
+            };
+            chartError(root.querySelector('[data-dashboard-sales-plot]'));
+            chartError(root.querySelector('[data-dashboard-activity-wrap]'));
+            if (categoriesTarget) {
+                categoriesTarget.replaceChildren(createErrorState(error.message || labels.load_failed, labels.retry, () => loadDashboard()));
+                categoriesTarget.setAttribute('aria-busy', 'false');
+            }
             [statsTarget, financialTarget, inspectionsTarget, activityTarget, categoriesTarget, orderStatusTarget, inspectionStatusTarget].forEach((target) => {
                 if (target) target.setAttribute('aria-busy', 'false');
             });

@@ -13,11 +13,4 @@ if (document.body.classList.contains('admin-area')) {
 
     document.addEventListener('pointerover', (event) => warm(event.target.closest('a[href]')), { passive: true });
     document.addEventListener('focusin', (event) => warm(event.target.closest('a[href]')));
-
-    const warmCommonPages = () => {
-        if (navigator.connection?.saveData) return;
-        document.querySelectorAll('.admin-sidebar a[href*="/admin/"], .admin-nav-list a[href*="/admin/"]').forEach(warm);
-    };
-    if ('requestIdleCallback' in window) requestIdleCallback(warmCommonPages, { timeout: 1800 });
-    else window.setTimeout(warmCommonPages, 900);
 }

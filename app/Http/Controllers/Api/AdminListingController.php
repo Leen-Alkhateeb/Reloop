@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\ProductComment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class AdminListingController extends AdminApiController
@@ -49,7 +50,12 @@ class AdminListingController extends AdminApiController
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate($this->rules(creating: true));
+        $photo = $data['photo'] ?? null;
+        unset($data['photo']);
         $product = Product::create($data);
+        if ($photo) {
+            $this->replacePrimaryImage($product, $photo->store('products', 'public'));
+        }
         $this->audit('listing.created', $product, $data);
 
         return response()->json([
@@ -70,8 +76,13 @@ class AdminListingController extends AdminApiController
     public function update(Request $request, Product $product): JsonResponse
     {
         $data = $request->validate($this->rules($product));
+        $photo = $data['photo'] ?? null;
+        unset($data['photo']);
         $before = $product->only(array_keys($data));
         $product->update($data);
+        if ($photo) {
+            $this->replacePrimaryImage($product, $photo->store('products', 'public'));
+        }
         $this->audit('listing.updated', $product, ['before' => $before, 'after' => $data]);
 
         return response()->json([
@@ -119,7 +130,34 @@ class AdminListingController extends AdminApiController
             'condition' => [$creating ? 'required' : 'sometimes', Rule::in(['new', 'excellent', 'good', 'fair', 'poor'])],
             'stock' => [$creating ? 'required' : 'sometimes', 'integer', 'min:0', 'max:1000000'],
             'status' => [$creating ? 'required' : 'sometimes', Rule::in(['draft', 'available', 'sold_out'])],
+            'photo' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
+    }
+
+    private function replacePrimaryImage(Product $product, string $newPath): void
+    {
+        $image = $product->primaryImage()->first();
+        if (! $image) {
+            $product->images()->create([
+                'path' => $newPath,
+                'is_primary' => true,
+                'sort_order' => 0,
+            ]);
+
+            return;
+        }
+
+        $oldPath = $image->path;
+        $image->update(['path' => $newPath, 'is_primary' => true]);
+
+        if (
+            ! filter_var($oldPath, FILTER_VALIDATE_URL)
+            && ! str_starts_with($oldPath, 'images/')
+            && ! str_starts_with($oldPath, '/images/')
+            && Storage::disk('public')->exists($oldPath)
+        ) {
+            Storage::disk('public')->delete($oldPath);
+        }
     }
 
     private function serialize(Product $product): array
