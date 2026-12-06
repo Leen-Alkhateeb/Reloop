@@ -1,0 +1,520 @@
+{
+  "pages": [
+    {
+      "path": "/",
+      "title": { "ar": "الرئيسية", "en": "Home" },
+      "summary": {
+        "ar": "تعرض RELOOP خدمات فحص الأجهزة وإعادة استخدامها وإعادة بيعها ونقاط التسليم والمجتمع.",
+        "en": "RELOOP introduces device inspection, reuse, resale, drop-off hubs, and community features."
+      },
+      "expected_questions": {
+        "ar": ["ما الخدمات التي يقدمها RELOOP؟", "كيف أبدأ بفحص جهازي؟", "كيف أشارك في إعادة استخدام الأجهزة؟"],
+        "en": ["What services does RELOOP offer?", "How do I start a device inspection?", "How can I reuse a device?"]
+      }
+    },
+    {
+      "path": "/inspect",
+      "title": { "ar": "فحص الجهاز", "en": "Device inspection" },
+      "summary": {
+        "ar": "يتيح رفع صور الجهاز للحصول على تقدير أولي لحالته بالذكاء الاصطناعي. يمكن اختيار فئة الجهاز ونقطة تسليم، وتراجع RELOOP النقاط النهائية.",
+        "en": "Users can upload device photos for an initial AI condition estimate, choose a device category and drop-off hub, and RELOOP reviews final points."
+      },
+      "expected_questions": {
+        "ar": ["كيف أفحص جهازي؟", "ما أنواع الصور المقبولة؟", "هل نتيجة الذكاء الاصطناعي نهائية؟"],
+        "en": ["How do I inspect my device?", "What photos can I upload?", "Is the AI result final?"]
+      }
+    },
+    {
+      "path": "/marketplace",
+      "title": { "ar": "السوق", "en": "Marketplace" },
+      "summary": {
+        "ar": "سوق للأجهزة المتاحة مع البحث والتصفية حسب الفئة والحالة والسعر. يمكن للمستخدم المسجل عرض جهاز للبيع.",
+        "en": "A marketplace of available devices with search and category, condition, and price filters. Signed-in users can list a device."
+      },
+      "expected_questions": {
+        "ar": ["كيف أبحث عن جهاز؟", "كيف أفلتر حسب السعر أو الحالة؟", "كيف أعرض جهازي للبيع؟"],
+        "en": ["How do I search for a device?", "Can I filter by price or condition?", "How do I list a device for sale?"]
+      }
+    },
+    {
+      "path": "/marketplace/product/{product}",
+      "title": { "ar": "تفاصيل الجهاز المعروض", "en": "Marketplace listing details" },
+      "summary": {
+        "ar": "تعرض صفحة المنتج تفاصيل الجهاز وسعره وحالته وصوره ومعلومات البائع والتعليقات، مع خيارات الطلب والتواصل المتاحة للمستخدم.",
+        "en": "A listing page shows the device details, price, condition, photos, seller, and comments, with order and contact options where available."
+      },
+      "expected_questions": {
+        "ar": ["كيف أعرف تفاصيل الجهاز وسعره؟", "كيف أتواصل مع البائع؟", "كيف أطلب الجهاز؟"],
+        "en": ["Where can I see the listing details and price?", "How can I contact the seller?", "How do I order a device?"]
+      }
+    },
+    {
+      "path": "/rewards",
+      "title": { "ar": "المكافآت", "en": "Rewards" },
+      "summary": {
+        "ar": "تعرض المكافآت المتاحة وتكلفتها بالنقاط. يستطيع المستخدم المسجل الاطلاع على رصيده وسجل معاملاته واستبدال المكافآت عند توفر نقاط كافية.",
+        "en": "Shows available rewards and their point costs. Signed-in users can view their balance and transaction history and redeem rewards when they have enough points."
+      },
+      "expected_questions": {
+        "ar": ["ما المكافآت المتاحة؟", "كم نقطة أحتاج للاستبدال؟", "أين أرى رصيد نقاطي؟"],
+        "en": ["What rewards are available?", "How many points does redemption require?", "Where can I see my points balance?"]
+      }
+    },
+    {
+      "path": "/locations",
+      "title": { "ar": "نقاط التسليم", "en": "Drop-off hubs" },
+      "summary": {
+        "ar": "تعرض مراكز التسليم النشطة ومعلومات العنوان والمدينة وساعات العمل والهاتف عند توفرها. تتضمن الصفحة قائمة وخريطة للمراكز الموثقة وإمكانية البحث والتصفية.",
+        "en": "Lists active drop-off hubs with address, city, opening hours, and phone when available. Verified hubs can appear on a map, with search and filters."
+      },
+      "expected_questions": {
+        "ar": ["أين أجد أقرب نقطة تسليم؟", "كيف أعرف ساعات العمل؟", "هل يمكن عرض المراكز على الخريطة؟"],
+        "en": ["Where can I find a nearby hub?", "How do I check opening hours?", "Can I view hubs on a map?"]
+      }
+    },
+    {
+      "path": "/about",
+      "title": { "ar": "عن RELOOP", "en": "About RELOOP" },
+      "summary": {
+        "ar": "تشرح صفحة عن RELOOP رسالته في مساعدة الناس على فحص الأجهزة وإعادة استخدامها وتداولها وإعادة تدويرها بمسؤولية.",
+        "en": "Explains RELOOP's mission to help people inspect, reuse, trade, and responsibly recycle electronics."
+      },
+      "expected_questions": {
+        "ar": ["ما هدف RELOOP؟", "ما الخدمات الرئيسية؟", "كيف أبدأ؟"],
+        "en": ["What is RELOOP's mission?", "What are the main services?", "How do I get started?"]
+      }
+    },
+    {
+      "path": "/instant-repair",
+      "title": { "ar": "التصليح الفوري", "en": "Instant repair" },
+      "summary": {
+        "ar": "تشرح خدمة الصيانة طلب المساعدة لجهاز، والتواصل مع المختصين لترتيب الخيارات والموعد والتكلفة قبل بدء العمل، مع متابعة وضمان حسب الاتفاق. التواصل بالبريد support@reloop.jo أو عبر نقاط التسليم.",
+        "en": "Describes requesting device repair and coordinating options, timing, and cost with specialists before work begins, with follow-up and an agreed warranty. Contact support@reloop.jo or use a drop-off hub."
+      },
+      "expected_questions": {
+        "ar": ["كيف أطلب صيانة؟", "كيف أتواصل مع فريق الصيانة؟", "هل توجد خدمة استلام من المنزل؟"],
+        "en": ["How do I request a repair?", "How do I contact the repair team?", "Is doorstep service available?"]
+      }
+    },
+    {
+      "path": "/community",
+      "title": { "ar": "المجتمع", "en": "Community" },
+      "summary": {
+        "ar": "يعرض المجتمع منشورات وتجارب وتقييمات الأعضاء وتعليقاتهم. يمكن للمستخدمين المسجلين نشر المشاركات والتعليق والتفاعل والتواصل وفق صلاحيات الحساب.",
+        "en": "Shows member posts, experiences, ratings, and comments. Signed-in users can post, comment, interact, and connect according to account permissions."
+      },
+      "expected_questions": {
+        "ar": ["كيف أشارك في المجتمع؟", "كيف أضيف تعليقًا؟", "كيف أتواصل مع عضو؟"],
+        "en": ["How do I participate in the community?", "How do I add a comment?", "How can I contact a member?"]
+      }
+    },
+    {
+      "path": "/members/{user}",
+      "title": { "ar": "الملف العام للعضو", "en": "Member profile" },
+      "summary": {
+        "ar": "يعرض الملف العام للعضو تقييماته وإعلانات أجهزته المتاحة. تتوفر خيارات طلب الصداقة والمراسلة عند تسجيل الدخول ووفق حالة العلاقة.",
+        "en": "Shows a member's reviews and available device listings. Friend requests and messaging are available when signed in and subject to relationship status."
+      },
+      "expected_questions": {
+        "ar": ["ماذا يظهر في ملف العضو؟", "كيف أرى أجهزته المعروضة؟", "كيف أراسله؟"],
+        "en": ["What appears on a member profile?", "How do I view their listings?", "How can I message them?"]
+      }
+    },
+    {
+      "path": "/login",
+      "title": { "ar": "تسجيل الدخول", "en": "Log in" },
+      "summary": {
+        "ar": "صفحة تسجيل الدخول إلى حساب RELOOP، مع رابط استعادة كلمة المرور.",
+        "en": "Sign-in page for a RELOOP account, with a password recovery link."
+      },
+      "expected_questions": {
+        "ar": ["كيف أسجل الدخول؟", "نسيت كلمة المرور، ماذا أفعل؟", "لماذا لا أستطيع الدخول؟"],
+        "en": ["How do I log in?", "What if I forgot my password?", "Why can't I sign in?"]
+      }
+    },
+    {
+      "path": "/register",
+      "title": { "ar": "إنشاء حساب", "en": "Create an account" },
+      "summary": {
+        "ar": "صفحة إنشاء حساب جديد في RELOOP.",
+        "en": "Page for creating a new RELOOP account."
+      },
+      "expected_questions": {
+        "ar": ["كيف أنشئ حسابًا؟", "هل أحتاج إلى حساب لعرض جهاز؟", "كيف أتحقق من بريدي؟"],
+        "en": ["How do I create an account?", "Do I need an account to list a device?", "How do I verify my email?"]
+      }
+    },
+    {
+      "path": "/forgot-password",
+      "title": { "ar": "استعادة كلمة المرور", "en": "Password recovery" },
+      "summary": {
+        "ar": "يمكن إدخال البريد الإلكتروني المرتبط بالحساب لطلب رابط إعادة تعيين كلمة المرور.",
+        "en": "Enter the email address associated with the account to request a password reset link."
+      },
+      "expected_questions": {
+        "ar": ["كيف أعيد تعيين كلمة المرور؟", "أين يصل رابط الاستعادة؟", "لم يصلني الرابط، ماذا أفعل؟"],
+        "en": ["How do I reset my password?", "Where is the reset link sent?", "What if I don't receive the link?"]
+      }
+    },
+    {
+      "path": "/reset-password/{token}",
+      "title": { "ar": "تعيين كلمة مرور جديدة", "en": "Set a new password" },
+      "summary": {
+        "ar": "صفحة تعيين كلمة مرور جديدة باستخدام رابط إعادة التعيين.",
+        "en": "Page for setting a new password using a password reset link."
+      },
+      "expected_questions": {
+        "ar": ["كيف أستخدم رابط إعادة التعيين؟", "كيف أختار كلمة مرور جديدة؟"],
+        "en": ["How do I use the reset link?", "How do I set a new password?"]
+      }
+    },
+    {
+      "path": "/email/verify",
+      "title": { "ar": "تأكيد البريد الإلكتروني", "en": "Email verification" },
+      "summary": {
+        "ar": "تطلب الصفحة التحقق من البريد الإلكتروني باستخدام الرابط المرسل قبل متابعة استخدام الحساب.",
+        "en": "Asks the user to verify their email using the link sent before continuing with the account."
+      },
+      "expected_questions": {
+        "ar": ["كيف أتحقق من بريدي الإلكتروني؟", "هل أستطيع إعادة إرسال رسالة التحقق؟"],
+        "en": ["How do I verify my email?", "Can I resend the verification email?"]
+      }
+    },
+    {
+      "path": "/dashboard",
+      "title": { "ar": "لوحة التحكم", "en": "Dashboard" },
+      "summary": {
+        "ar": "تحوّل الصفحة المستخدم إلى لوحة التحكم المناسبة لدوره: المستخدم أو الفني أو الإدارة.",
+        "en": "Redirects each account to the dashboard for its role: user, technician, or administrator."
+      },
+      "expected_questions": {
+        "ar": ["إلى أين تنقلني لوحة التحكم؟", "كيف أصل إلى لوحة حسابي؟"],
+        "en": ["Where does the dashboard take me?", "How do I open my account dashboard?"]
+      }
+    },
+    {
+      "path": "/user/dashboard",
+      "title": { "ar": "لوحة المستخدم", "en": "User dashboard" },
+      "summary": {
+        "ar": "تعرض لوحة المستخدم ملخصًا لأنشطة الحساب وخدمات RELOOP للمستخدم المسجل.",
+        "en": "Shows a signed-in user an overview of account activity and RELOOP services."
+      },
+      "expected_questions": {
+        "ar": ["أين أتابع نشاط حسابي؟", "كيف أصل إلى طلباتي؟"],
+        "en": ["Where can I review my account activity?", "How do I access my requests?"]
+      }
+    },
+    {
+      "path": "/user/profile",
+      "title": { "ar": "إعدادات الملف الشخصي", "en": "Profile settings" },
+      "summary": {
+        "ar": "تتيح صفحة الملف الشخصي تعديل معلومات الحساب وتفضيلاته.",
+        "en": "Allows the user to update profile information and preferences."
+      },
+      "expected_questions": {
+        "ar": ["كيف أعدّل ملفي الشخصي؟", "كيف أغيّر صورة الحساب؟"],
+        "en": ["How do I edit my profile?", "How do I change my profile photo?"]
+      }
+    },
+    {
+      "path": "/user/inspections",
+      "title": { "ar": "طلباتي للفحص", "en": "My inspections" },
+      "summary": {
+        "ar": "تعرض طلبات الفحص السابقة وحالاتها للمستخدم المسجل.",
+        "en": "Shows a signed-in user's inspection submissions and their statuses."
+      },
+      "expected_questions": {
+        "ar": ["أين أجد طلبات الفحص؟", "كيف أتابع حالة طلبي؟"],
+        "en": ["Where can I find my inspections?", "How do I check an inspection status?"]
+      }
+    },
+    {
+      "path": "/user/inspections/{submission}",
+      "title": { "ar": "تفاصيل طلب الفحص", "en": "Inspection details" },
+      "summary": {
+        "ar": "تعرض تفاصيل طلب فحص يخص المستخدم، بما فيها معلومات الجهاز والتقييم والصور والحالة المتاحة.",
+        "en": "Shows the signed-in user's inspection details, including device information, assessment, photos, and available status."
+      },
+      "expected_questions": {
+        "ar": ["أين أرى تفاصيل فحصي؟", "هل التقييم أولي أم نهائي؟", "ماذا تعني حالة الطلب؟"],
+        "en": ["Where can I view my inspection details?", "Is the estimate final?", "What does my request status mean?"]
+      }
+    },
+    {
+      "path": "/user/products/create",
+      "title": { "ar": "عرض جهاز للبيع", "en": "List a device" },
+      "summary": {
+        "ar": "نموذج لإضافة جهاز إلى السوق مع تفاصيله وصوره وسعره.",
+        "en": "Form for adding a device listing to the marketplace with details, photos, and price."
+      },
+      "expected_questions": {
+        "ar": ["كيف أضيف إعلانًا؟", "ما الصور المقبولة للإعلان؟", "كيف أحدد سعر الجهاز؟"],
+        "en": ["How do I create a listing?", "What photos can I upload?", "How do I set a device price?"]
+      }
+    },
+    {
+      "path": "/user/orders",
+      "title": { "ar": "طلباتي", "en": "My orders" },
+      "summary": {
+        "ar": "تعرض طلبات الشراء المرتبطة بحساب المستخدم.",
+        "en": "Shows purchase orders associated with the user's account."
+      },
+      "expected_questions": {
+        "ar": ["أين أجد طلباتي؟", "كيف أتابع طلب شراء؟"],
+        "en": ["Where can I find my orders?", "How do I follow an order?"]
+      }
+    },
+    {
+      "path": "/user/orders/{order}",
+      "title": { "ar": "حالة الطلب", "en": "Order status" },
+      "summary": {
+        "ar": "تعرض صفحة الطلب رقمه وحالته وتفاصيله، ويستطيع البائع أو الإدارة تحديث الحالة.",
+        "en": "Shows an order number, status, and details. The seller or administrator can update its status."
+      },
+      "expected_questions": {
+        "ar": ["كيف أعرف حالة طلبي؟", "من يستطيع تحديث حالة الطلب؟"],
+        "en": ["How do I check an order status?", "Who can update an order status?"]
+      }
+    },
+    {
+      "path": "/user/wallet",
+      "title": { "ar": "المحفظة البيئية", "en": "Eco wallet" },
+      "summary": {
+        "ar": "تعرض رصيد النقاط وسجل المعاملات والمكافآت المتاحة للمستخدم.",
+        "en": "Shows the user's point balance, transaction history, and available rewards."
+      },
+      "expected_questions": {
+        "ar": ["أين أرى رصيد النقاط؟", "كيف أراجع سجل النقاط؟", "كيف أستبدل مكافأة؟"],
+        "en": ["Where can I see my points balance?", "How do I review point transactions?", "How do I redeem a reward?"]
+      }
+    },
+    {
+      "path": "/user/conversations",
+      "title": { "ar": "رسائل المجتمع", "en": "Community messages" },
+      "summary": {
+        "ar": "تعرض محادثات المستخدم المسجل مع أعضاء المجتمع.",
+        "en": "Shows conversations between the signed-in user and community members."
+      },
+      "expected_questions": {
+        "ar": ["أين أجد رسائلي؟", "كيف أبدأ محادثة؟"],
+        "en": ["Where can I find my messages?", "How do I start a conversation?"]
+      }
+    },
+    {
+      "path": "/user/conversations/{conversation}",
+      "title": { "ar": "محادثة المجتمع", "en": "Community conversation" },
+      "summary": {
+        "ar": "تعرض رسائل المحادثة بين أعضاء المجتمع وتتيح إرسال رسالة جديدة.",
+        "en": "Shows messages in a community conversation and allows a new message to be sent."
+      },
+      "expected_questions": {
+        "ar": ["كيف أرسل رسالة؟", "من يمكنه رؤية المحادثة؟"],
+        "en": ["How do I send a message?", "Who can see the conversation?"]
+      }
+    },
+    {
+      "path": "/user/notifications",
+      "title": { "ar": "الإشعارات", "en": "Notifications" },
+      "summary": {
+        "ar": "تعرض إشعارات الحساب وروابط فتح الطلب أو النشاط المرتبط بها.",
+        "en": "Shows account notifications and links to the related request or activity."
+      },
+      "expected_questions": {
+        "ar": ["أين أرى إشعاراتي؟", "كيف أفتح الطلب المرتبط بإشعار؟"],
+        "en": ["Where can I see my notifications?", "How do I open a request from a notification?"]
+      }
+    },
+    {
+      "path": "/technician/dashboard",
+      "title": { "ar": "لوحة الفني", "en": "Technician dashboard" },
+      "summary": {
+        "ar": "صفحة لوحة التحكم المخصصة للفنيين والإدارة.",
+        "en": "Dashboard page for technicians and administrators."
+      },
+      "expected_questions": {
+        "ar": ["كيف أصل إلى لوحة الفني؟", "من يستطيع فتح لوحة الفني؟"],
+        "en": ["How do I access the technician dashboard?", "Who can open the technician dashboard?"]
+      }
+    },
+    {
+      "path": "/admin/dashboard",
+      "title": { "ar": "لوحة الإدارة", "en": "Admin dashboard" },
+      "summary": {
+        "ar": "تعرض ملخصات وأنشطة حديثة للإدارة، وتتطلب حساب مسؤول.",
+        "en": "Shows administrative summaries and recent activity; an administrator account is required."
+      },
+      "expected_questions": {
+        "ar": ["ماذا تعرض لوحة الإدارة؟", "من يستطيع الوصول إليها؟"],
+        "en": ["What does the admin dashboard show?", "Who can access it?"]
+      }
+    },
+    {
+      "path": "/admin/users",
+      "title": { "ar": "إدارة المستخدمين", "en": "User management" },
+      "summary": {
+        "ar": "تتيح للإدارة استعراض المستخدمين وإدارة الأدوار وحالة الحساب.",
+        "en": "Allows administrators to review users and manage account roles and active status."
+      },
+      "expected_questions": {
+        "ar": ["كيف تدير الإدارة أدوار المستخدمين؟", "هل يمكن تعطيل حساب؟"],
+        "en": ["How can administrators manage user roles?", "Can an account be deactivated?"]
+      }
+    },
+    {
+      "path": "/admin/inspections",
+      "title": { "ar": "إدارة الفحوصات", "en": "Inspection management" },
+      "summary": {
+        "ar": "تتيح للإدارة مراجعة طلبات الفحص وتفاصيلها واتخاذ إجراءات المراجعة.",
+        "en": "Allows administrators to review inspection submissions, their details, and review actions."
+      },
+      "expected_questions": {
+        "ar": ["كيف تراجع الإدارة طلبات الفحص؟", "أين تظهر طلبات الفحص؟"],
+        "en": ["How do administrators review inspections?", "Where are inspection submissions listed?"]
+      }
+    },
+    {
+      "path": "/admin/inspections/{submission}",
+      "title": { "ar": "مراجعة طلب فحص", "en": "Review an inspection" },
+      "summary": {
+        "ar": "تعرض للإدارة تفاصيل طلب الفحص وإجراءات مراجعته.",
+        "en": "Shows administrators the inspection details and review actions."
+      },
+      "expected_questions": {
+        "ar": ["كيف تراجع الإدارة طلب فحص؟", "أين تظهر تفاصيل الطلب؟"],
+        "en": ["How can administrators review an inspection?", "Where are inspection details shown?"]
+      }
+    },
+    {
+      "path": "/admin/orders",
+      "title": { "ar": "إدارة الطلبات والمبيعات", "en": "Orders and sales" },
+      "summary": {
+        "ar": "تعرض للإدارة الطلبات والمبيعات وأدوات إدارتها.",
+        "en": "Shows administrators orders, sales, and related management tools."
+      },
+      "expected_questions": {
+        "ar": ["أين تتابع الإدارة الطلبات؟", "ماذا تعرض صفحة المبيعات؟"],
+        "en": ["Where can administrators review orders?", "What is shown on the sales page?"]
+      }
+    },
+    {
+      "path": "/admin/products",
+      "title": { "ar": "إدارة الإعلانات", "en": "Listing management" },
+      "summary": {
+        "ar": "تتيح للإدارة استعراض إعلانات الأجهزة وإدارة حالتها.",
+        "en": "Allows administrators to review device listings and manage their status."
+      },
+      "expected_questions": {
+        "ar": ["كيف تدير الإدارة إعلانات الأجهزة؟", "هل يمكن تغيير حالة الإعلان؟"],
+        "en": ["How can administrators manage device listings?", "Can a listing status be changed?"]
+      }
+    },
+    {
+      "path": "/admin/rewards",
+      "title": { "ar": "إدارة المكافآت", "en": "Reward management" },
+      "summary": {
+        "ar": "تتيح للإدارة استعراض المكافآت وإضافة مكافآت وإدارة المتاح منها.",
+        "en": "Allows administrators to review rewards, add rewards, and manage availability."
+      },
+      "expected_questions": {
+        "ar": ["كيف تضيف الإدارة مكافأة؟", "أين تدير المكافآت؟"],
+        "en": ["How can administrators add a reward?", "Where are rewards managed?"]
+      }
+    },
+    {
+      "path": "/admin/reports",
+      "title": { "ar": "تقارير المجتمع", "en": "Community reports" },
+      "summary": {
+        "ar": "تتيح للإدارة مراجعة تقارير المجتمع وتحديثها.",
+        "en": "Allows administrators to review and update community reports."
+      },
+      "expected_questions": {
+        "ar": ["كيف تراجع الإدارة البلاغات؟", "أين أجد تقارير المجتمع؟"],
+        "en": ["How can administrators review reports?", "Where are community reports?"]
+      }
+    },
+    {
+      "path": "/admin/community-safety",
+      "title": { "ar": "سلامة المجتمع", "en": "Community safety" },
+      "summary": {
+        "ar": "توفر للإدارة أدوات مراجعة مخالفات المجتمع واتخاذ إجراءات الإشراف.",
+        "en": "Provides administrators tools to review community violations and take moderation actions."
+      },
+      "expected_questions": {
+        "ar": ["كيف تتعامل الإدارة مع مخالفات المجتمع؟", "من يستطيع مراجعة البلاغات؟"],
+        "en": ["How are community violations handled?", "Who can review reports?"]
+      }
+    },
+    {
+      "path": "/admin/categories",
+      "title": { "ar": "إدارة الفئات", "en": "Category management" },
+      "summary": {
+        "ar": "تتيح للإدارة استعراض فئات الأجهزة وإضافتها وتعديلها وحذفها.",
+        "en": "Allows administrators to view, add, edit, and delete device categories."
+      },
+      "expected_questions": {
+        "ar": ["كيف تدار فئات الأجهزة؟", "من يستطيع تعديل الفئات؟"],
+        "en": ["How are device categories managed?", "Who can edit categories?"]
+      }
+    },
+    {
+      "path": "/admin/categories/create",
+      "title": { "ar": "إضافة فئة", "en": "Add a category" },
+      "summary": {
+        "ar": "نموذج إداري لإضافة فئة أجهزة.",
+        "en": "Administrator form for adding a device category."
+      },
+      "expected_questions": {
+        "ar": ["كيف أضيف فئة أجهزة؟", "من يستطيع إضافة فئة؟"],
+        "en": ["How do I add a device category?", "Who can add a category?"]
+      }
+    },
+    {
+      "path": "/admin/categories/{category}/edit",
+      "title": { "ar": "تعديل فئة", "en": "Edit a category" },
+      "summary": {
+        "ar": "نموذج إداري لتعديل فئة أجهزة موجودة.",
+        "en": "Administrator form for editing an existing device category."
+      },
+      "expected_questions": {
+        "ar": ["كيف أعدل فئة؟", "من يستطيع تعديل الفئات؟"],
+        "en": ["How do I edit a category?", "Who can edit categories?"]
+      }
+    },
+    {
+      "path": "/admin/hubs",
+      "title": { "ar": "إدارة نقاط التسليم", "en": "Drop-off hub management" },
+      "summary": {
+        "ar": "تتيح للإدارة استعراض نقاط التسليم وإضافتها وتعديلها وحذفها.",
+        "en": "Allows administrators to view, add, edit, and delete drop-off hubs."
+      },
+      "expected_questions": {
+        "ar": ["كيف تدار نقاط التسليم؟", "من يستطيع إضافة مركز؟"],
+        "en": ["How are drop-off hubs managed?", "Who can add a hub?"]
+      }
+    },
+    {
+      "path": "/admin/hubs/create",
+      "title": { "ar": "إضافة نقطة تسليم", "en": "Add a drop-off hub" },
+      "summary": {
+        "ar": "نموذج إداري لإضافة نقطة تسليم ومعلوماتها.",
+        "en": "Administrator form for adding a drop-off hub and its information."
+      },
+      "expected_questions": {
+        "ar": ["كيف أضيف نقطة تسليم؟", "ما المعلومات التي يمكن إدخالها للمركز؟"],
+        "en": ["How do I add a drop-off hub?", "What information can be entered for a hub?"]
+      }
+    },
+    {
+      "path": "/admin/hubs/{hub}/edit",
+      "title": { "ar": "تعديل نقطة تسليم", "en": "Edit a drop-off hub" },
+      "summary": {
+        "ar": "نموذج إداري لتعديل معلومات نقطة تسليم موجودة.",
+        "en": "Administrator form for editing an existing drop-off hub."
+      },
+      "expected_questions": {
+        "ar": ["كيف أعدل معلومات نقطة التسليم؟", "من يستطيع تعديل المراكز؟"],
+        "en": ["How do I edit a drop-off hub?", "Who can edit hubs?"]
+      }
+    }
+  ]
+}

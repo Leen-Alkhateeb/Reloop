@@ -31,6 +31,7 @@
 
     <link rel="stylesheet" href="{{ asset('css/reloop.css') }}?v={{ filemtime(public_path('css/reloop.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/reloop-motion.css') }}?v={{ filemtime(public_path('css/reloop-motion.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/site-chat.css') }}?v={{ filemtime(public_path('css/site-chat.css')) }}">
     @stack('head')
 </head>
 <body class="bg-surface text-gray-900 font-body antialiased {{ request()->routeIs('admin.*') && auth()->user()?->isAdmin() ? (request()->routeIs('admin.dashboard') ? 'admin-area admin-dashboard' : 'admin-area') : '' }}">
@@ -200,6 +201,8 @@
         </div>
     </div>
 </footer>
+
+@include('components.site-chat')
 
 <script>
     const validationErrorKeys = @json($errors->getBag('default')->keys());

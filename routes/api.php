@@ -10,7 +10,10 @@ use App\Http\Controllers\Api\AdminOrderController;
 use App\Http\Controllers\Api\AdminReportController;
 use App\Http\Controllers\Api\AdminRewardController;
 use App\Http\Controllers\Api\AdminUserController;
+use App\Http\Controllers\Api\SiteChatController;
 use Illuminate\Support\Facades\Route;
+
+Route::post('/chat', SiteChatController::class)->middleware('throttle:10,1')->name('chat');
 
 Route::middleware(['web', 'auth', 'active', 'verified', 'role:admin'])
     ->prefix('admin')
