@@ -32,6 +32,7 @@ class AdminDashboardController extends AdminApiController
             ->first();
 
         $recentInspections = Submission::query()
+            ->whereHas('aiAnalyses')
             ->with(['user:id,name', 'category:id,name_en,name_ar'])
             ->latest()
             ->limit(8)
@@ -70,7 +71,12 @@ class AdminDashboardController extends AdminApiController
             'users' => DB::table('users')->where('created_at', '>=', $firstMonth)->selectRaw("{$monthExpression} as month_key, COUNT(*) as total")->groupByRaw($monthExpression)->pluck('total', 'month_key'),
             'listings' => DB::table('products')->where('created_at', '>=', $firstMonth)->selectRaw("{$monthExpression} as month_key, COUNT(*) as total")->groupByRaw($monthExpression)->pluck('total', 'month_key'),
             'orders' => DB::table('orders')->where('created_at', '>=', $firstMonth)->selectRaw("{$monthExpression} as month_key, COUNT(*) as total")->groupByRaw($monthExpression)->pluck('total', 'month_key'),
-            'inspections' => DB::table('submissions')->where('created_at', '>=', $firstMonth)->selectRaw("{$monthExpression} as month_key, COUNT(*) as total")->groupByRaw($monthExpression)->pluck('total', 'month_key'),
+            'inspections' => DB::table('submissions')
+                ->where('created_at', '>=', $firstMonth)
+                ->whereExists(fn ($query) => $query->selectRaw('1')->from('ai_analyses')->whereColumn('ai_analyses.submission_id', 'submissions.id'))
+                ->selectRaw("{$monthExpression} as month_key, COUNT(*) as total")
+                ->groupByRaw($monthExpression)
+                ->pluck('total', 'month_key'),
         ]);
         $monthlyActivity = $months->map(function (CarbonImmutable $month) use ($activityCounts): array {
             $key = $month->format('Y-m');
@@ -92,6 +98,7 @@ class AdminDashboardController extends AdminApiController
             ->map(fn (Order $order): array => ['status' => $order->status, 'count' => (int) $order->total])
             ->values();
         $inspectionStatuses = Submission::query()
+            ->whereHas('aiAnalyses')
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->orderBy('status')
@@ -135,7 +142,7 @@ class AdminDashboardController extends AdminApiController
                     'users' => User::count(),
                     'listings' => Product::count(),
                     'orders' => Order::count(),
-                    'inspections' => Submission::count(),
+                    'inspections' => Submission::whereHas('aiAnalyses')->count(),
                     'rewards' => Reward::count(),
                     'active_rewards' => Reward::where('is_active', true)->count(),
                     'hubs' => CollectionPoint::count(),

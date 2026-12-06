@@ -26,8 +26,11 @@ Route::middleware(['web', 'auth', 'active', 'verified', 'role:admin'])
 
         Route::get('/inspections', [AdminInspectionController::class, 'index'])->name('inspections.index');
         Route::get('/inspections/{submission}', [AdminInspectionController::class, 'show'])->name('inspections.show');
+        Route::patch('/inspections/{submission}/read', [AdminInspectionController::class, 'markRead'])->name('inspections.read');
         Route::patch('/inspections/{submission}/review', [AdminInspectionController::class, 'review'])
             ->name('inspections.review');
+        Route::post('/inspections/{submission}/visit', [AdminInspectionController::class, 'confirmDropOffVisit'])
+            ->name('inspections.visit');
 
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::patch('/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role');

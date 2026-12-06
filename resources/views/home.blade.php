@@ -38,7 +38,7 @@
                 <div class="device-marquee-group" @if ($copy === 1) aria-hidden="true" inert @endif>
                     @foreach ($slides as $slide)
                         <a class="device-ticker-card" href="{{ auth()->check() ? route('dashboard') : route('register') }}" @if ($copy === 1) tabindex="-1" @endif>
-                            <span class="device-ticker-photo"><img loading="lazy" decoding="async" src="{{ $slide['image'] }}" data-device-slug="{{ $slide['slug'] }}" alt="{{ $slide['name'] }}"><span class="material-symbols-outlined">{{ $slide['icon'] }}</span></span>
+                            <span class="device-ticker-photo"><img decoding="async" src="{{ $slide['image'] }}" data-device-slug="{{ $slide['slug'] }}" alt="{{ $slide['name'] }}"><span class="material-symbols-outlined">{{ $slide['icon'] }}</span></span>
                             <span class="device-ticker-info"><span class="device-ticker-title">{{ $slide['name'] }}</span><span class="device-ticker-detail">{{ __('ui.estimated_base_reward') }}</span><span class="device-ticker-points">{{ number_format($slide['points']) }} <small>PTS</small></span></span>
                             <span class="device-ticker-arrow" aria-hidden="true">↗</span>
                         </a>
@@ -63,8 +63,8 @@
 </section>
 
 <section class="recycling-video-section" aria-label="{{ __('ui.video_aria') }}">
-    <video class="recycling-loop-video" autoplay muted loop playsinline preload="none" data-lazy-video aria-label="{{ __('ui.video_aria') }}">
-        <source data-src="https://erp-recycling.org/ie/wp-content/uploads/sites/19/2022/10/MyWaste-Electronics-Final-Animation-1920x1080-Revised.mp4" type="video/mp4">
+    <video class="recycling-loop-video" autoplay muted loop playsinline preload="metadata" aria-label="{{ __('ui.video_aria') }}">
+        <source src="https://erp-recycling.org/ie/wp-content/uploads/sites/19/2022/10/MyWaste-Electronics-Final-Animation-1920x1080-Revised.mp4" type="video/mp4">
         {{ __('ui.video_unavailable') }}
     </video>
 </section>

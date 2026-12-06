@@ -2,7 +2,7 @@
 @section('title',__('ui.ai_studio'))
 @section('content')
 <section class="ai-studio-page mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
-  <header class="mb-7">
+  <header class="ai-studio-hero mb-7">
     <div class="max-w-3xl">
         <span class="inline-flex items-center gap-2 rounded-full bg-lime-100 px-3 py-1 text-xs font-bold uppercase tracking-[.16em] text-gray-900">
           <span class="h-2 w-2 rounded-full bg-lime-600"></span>{{ __('ui.ai_studio') }}
@@ -33,6 +33,9 @@
 
   <div id="scanner" class="mt-8 scroll-mt-24">
     @if(auth()->check() && auth()->user()->role==='user')
+      @unless(config('services.ai.enabled'))
+        <div class="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950" role="status">{{ __('ui.ai_temporarily_disabled') }}</div>
+      @endunless
       <form id="inspection-form" method="POST" action="{{ route('user.inspections.store') }}" enctype="multipart/form-data" class="grid items-start gap-5 lg:grid-cols-[1.15fr_.85fr]">
         @csrf
         <div class="ai-studio-motion overflow-hidden rounded-[1.75rem] border border-zinc-200 bg-white shadow-sm">
@@ -58,8 +61,14 @@
               <span class="mt-4 inline-flex items-center gap-2 rounded-lg bg-lime-300 px-4 py-2 text-sm font-bold text-[#101c32]">
                 <span class="material-symbols-outlined text-lg">upload</span>{{ __('ui.ai_browse_files') }}
               </span>
-              <input id="photos" type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple required class="sr-only">
+              <input id="photos" type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple required class="sr-only" @disabled(!config('services.ai.enabled'))>
             </label>
+            <input id="camera-fallback" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="sr-only">
+            <div class="mt-3 flex justify-center">
+              <button id="camera-open" type="button" class="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-bold text-gray-900 transition hover:border-lime-500 hover:bg-lime-50 focus:outline-none focus:ring-4 focus:ring-lime-200 disabled:cursor-not-allowed disabled:opacity-50" @disabled(!config('services.ai.enabled'))>
+                <span class="material-symbols-outlined text-lg">photo_camera</span>{{ __('ui.ai_camera_open') }}
+              </button>
+            </div>
             <p id="photo-feedback" class="mt-3 min-h-5 text-sm text-zinc-600" aria-live="polite">{{ __('ui.ai_no_photos_yet') }}</p>
             <div id="photo-preview" class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3" aria-live="polite"></div>
           </div>
@@ -109,8 +118,8 @@
             <div class="rounded-xl bg-zinc-50 p-3 text-xs leading-5 text-zinc-600">
               <span class="material-symbols-outlined me-1 align-middle text-base text-lime-700">lock</span>{{ __('ui.ai_privacy_note') }}
             </div>
-            <button id="submit-scan" type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#101c32] px-5 py-3.5 font-bold text-white shadow-lg shadow-slate-900/10 transition hover:-translate-y-0.5 hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-lime-300 disabled:cursor-wait disabled:opacity-70">
-              <span id="submit-scan-icon" class="material-symbols-outlined text-lime-300">document_scanner</span><span id="submit-scan-label">{{ __('ui.submit_inspection') }}</span>
+            <button id="submit-scan" type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#101c32] px-5 py-3.5 font-bold text-white shadow-lg shadow-slate-900/10 transition hover:-translate-y-0.5 hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-lime-300 disabled:cursor-not-allowed disabled:opacity-50" @disabled(!config('services.ai.enabled'))>
+              <span id="submit-scan-icon" class="material-symbols-outlined text-lime-300">document_scanner</span><span id="submit-scan-label">{{ config('services.ai.enabled') ? __('ui.submit_inspection') : __('ui.ai_temporarily_disabled') }}</span>
             </button>
             <div id="scan-progress" class="hidden rounded-2xl border border-lime-300 bg-lime-50 p-4 text-gray-900" role="status" aria-live="polite" aria-atomic="true">
               <div class="flex items-center gap-3">
@@ -123,6 +132,13 @@
           </div>
         </div>
       </form>
+      <dialog id="camera-dialog" class="w-[min(92vw,36rem)] rounded-2xl border border-zinc-200 bg-white p-0 text-gray-900 shadow-2xl backdrop:bg-slate-950/60">
+        <div class="p-4 sm:p-5">
+          <div class="mb-3 flex items-center justify-between gap-3"><h2 class="font-bold">{{ __('ui.ai_camera_open') }}</h2><button type="button" id="camera-close" class="grid h-9 w-9 place-items-center rounded-lg border border-zinc-200 text-gray-700 hover:bg-zinc-50" aria-label="{{ __('ui.ai_camera_close') }}"><span class="material-symbols-outlined">close</span></button></div>
+          <video id="camera-video" class="max-h-[65vh] w-full rounded-xl bg-gray-950 object-contain" autoplay playsinline></video>
+          <div class="mt-4 flex justify-end"><button type="button" id="camera-capture" class="inline-flex items-center gap-2 rounded-xl bg-[#101c32] px-4 py-2.5 font-bold text-white transition hover:bg-slate-800"><span class="material-symbols-outlined text-lime-300">photo_camera</span>{{ __('ui.ai_camera_capture') }}</button></div>
+        </div>
+      </dialog>
     @elseif(!auth()->check())
       <div class="overflow-hidden rounded-[1.75rem] border border-zinc-200 bg-white shadow-sm">
         <div class="grid gap-6 p-6 sm:p-9 lg:grid-cols-[1fr_auto] lg:items-center">
@@ -132,7 +148,7 @@
             <a href="{{ route('register') }}" class="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-300 px-5 py-3 font-bold text-gray-900 transition hover:border-lime-500 hover:bg-lime-50"><span class="material-symbols-outlined">person_add</span>{{ __('ui.get_started') }}</a>
           </div>
         </div>
-      </div>
+      </dialog>
     @endif
   </div>
 
@@ -149,7 +165,8 @@
               <div class="flex items-start justify-between gap-3"><span class="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700">{{ __('ui.inspection_status_'.$item->status) }}</span><span class="material-symbols-outlined text-zinc-400 transition group-hover:text-lime-700">arrow_outward</span></div>
               <h3 class="mt-4 font-bold text-gray-900">{{ $item->title }}</h3>
               <p class="mt-1 text-sm text-zinc-500">{{ $item->device_type ?: __('ui.pending_review') }} · {{ $item->created_at->diffForHumans() }}</p>
-              @if($item->aiAnalysis)<p class="mt-3 text-xs font-semibold text-zinc-600">{{ $item->aiAnalysis->provider }} · {{ $item->aiAnalysis->model }}</p>@endif
+              @if($item->status === 'approved' && $item->dropoff_deadline)<p class="mt-3 rounded-xl bg-lime-50 px-3 py-2 text-xs font-semibold text-[#1b3326]">{{ __('ui.inspection_dropoff_deadline') }}: {{ $item->dropoff_deadline->locale(app()->getLocale())->translatedFormat('j M Y · H:i') }}</p>@endif
+              <p class="mt-3 text-xs font-semibold text-lime-800">{{ __('ui.inspection_open_details') }} <span aria-hidden="true">→</span></p>
             </a>
           @endforeach
         </div>
@@ -170,6 +187,7 @@
 (() => {
   const form = document.getElementById('inspection-form');
   const input = document.getElementById('photos');
+  const cameraFallback = document.getElementById('camera-fallback');
   const preview = document.getElementById('photo-preview');
   const feedback = document.getElementById('photo-feedback');
   if (!form || !input || !preview || !feedback) return;
@@ -189,7 +207,9 @@
     detail: @json(__('ui.ai_progress_wait')),
     submit: @json(__('ui.submit_inspection')),
     submitting: @json(__('ui.ai_scanning')),
-    noFiles: @json(__('ui.ai_select_at_least_one_photo'))
+    noFiles: @json(__('ui.ai_select_at_least_one_photo')),
+    cameraUnavailable: @json(__('ui.ai_camera_unavailable')),
+    resizeFailed: @json(__('ui.ai_image_resize_unavailable'))
   };
   const maxFiles = 6;
   const maxFileSize = 5 * 1024 * 1024;
@@ -197,6 +217,7 @@
   let progressTimer = null;
   let objectUrls = [];
   let replaceIndex = null;
+  let cameraStream = null;
 
   function syncInput() {
     const transfer = new DataTransfer();
@@ -340,6 +361,11 @@
     addFiles(incoming);
   });
 
+  cameraFallback?.addEventListener('change', () => {
+    addFiles(Array.from(cameraFallback.files || []));
+    cameraFallback.value = '';
+  });
+
   const uploadZone = document.getElementById('photo-upload-zone');
   uploadZone?.addEventListener('dragover', event => {
     event.preventDefault();
@@ -377,7 +403,72 @@
     renderPreviews();
   });
 
-  form.addEventListener('submit', event => {
+  const cameraDialog = document.getElementById('camera-dialog');
+  const cameraVideo = document.getElementById('camera-video');
+  const closeCamera = () => {
+    cameraStream?.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+    if (cameraVideo) cameraVideo.srcObject = null;
+  };
+  document.getElementById('camera-open')?.addEventListener('click', async () => {
+    if (!navigator.mediaDevices?.getUserMedia || !cameraDialog || !cameraVideo) {
+      cameraFallback?.click();
+      if (!cameraFallback) feedback.textContent = copy.cameraUnavailable;
+      return;
+    }
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      cameraVideo.srcObject = cameraStream;
+      cameraDialog.showModal();
+    } catch {
+      closeCamera();
+      cameraFallback?.click();
+      if (!cameraFallback) feedback.textContent = copy.cameraUnavailable;
+    }
+  });
+  document.getElementById('camera-close')?.addEventListener('click', () => cameraDialog?.close());
+  cameraDialog?.addEventListener('close', closeCamera);
+  document.getElementById('camera-capture')?.addEventListener('click', async () => {
+    if (!cameraVideo?.videoWidth || !cameraVideo.videoHeight) return;
+    const scale = Math.min(1, 1024 / Math.max(cameraVideo.videoWidth, cameraVideo.videoHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(cameraVideo.videoWidth * scale);
+    canvas.height = Math.round(cameraVideo.videoHeight * scale);
+    canvas.getContext('2d')?.drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.84));
+    if (!blob || blob.size > maxFileSize) {
+      feedback.textContent = copy.resizeFailed;
+      return;
+    }
+    addFiles([new File([blob], `camera-${Date.now()}.jpg`, { type: 'image/jpeg', lastModified: Date.now() })]);
+    cameraDialog?.close();
+  });
+
+  const resizeForAnalysis = async file => {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const longestSide = Math.max(bitmap.width, bitmap.height);
+      if (longestSide <= 1024) return file;
+      const scale = 1024 / longestSide;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d', { alpha: false })?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.84, 0.72, 0.6]) {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+        if (blob && blob.size <= maxFileSize) {
+          const name = `${file.name.replace(/\.[^.]+$/, '')}.jpg`;
+          return new File([blob], name, { type: 'image/jpeg', lastModified: file.lastModified });
+        }
+      }
+      throw new Error(copy.resizeFailed);
+    } finally {
+      bitmap.close?.();
+    }
+  };
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
     syncInput();
     if (selectedFiles.length === 0) {
       event.preventDefault();
@@ -402,10 +493,23 @@
       stage = Math.min(stage + 1, stages.length - 1);
       progressTitle.textContent = stages[stage];
     }, 5000);
+    try {
+      selectedFiles = await Promise.all(selectedFiles.map(resizeForAnalysis));
+      if (selectedFiles.some(file => file.size > maxFileSize)) throw new Error(copy.resizeFailed);
+      renderPreviews();
+      HTMLFormElement.prototype.submit.call(form);
+    } catch {
+      if (progressTimer) window.clearInterval(progressTimer);
+      progress.classList.add('hidden');
+      submit.disabled = false;
+      submitLabel.textContent = copy.submit;
+      feedback.textContent = copy.resizeFailed;
+    }
   });
 
   window.addEventListener('pagehide', () => {
     if (progressTimer) window.clearInterval(progressTimer);
+    closeCamera();
     objectUrls.forEach(url => URL.revokeObjectURL(url));
   });
 })();

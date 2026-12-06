@@ -19,6 +19,23 @@ class Profile extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function getProfileImageUrlAttribute(): ?string
+    {
+        $image = $this->profile_image;
+
+        if (! $image) {
+            return null;
+        }
+
+        if (filter_var($image, FILTER_VALIDATE_URL)) {
+            return $image;
+        }
+
+        return str_starts_with($image, 'images/')
+            ? asset($image)
+            : asset('storage/'.$image);
+    }
+
     protected function casts(): array
     {
         return ['share_purchase_activity' => 'boolean'];
@@ -30,6 +47,16 @@ class Profile extends Model
         return collect(config('rewards.tiers'))
             ->where('level', $this->level)
             ->value('discount') ?? 0;
+    }
+
+    public function availableDeviceDiscountCount(): int
+    {
+        return Submission::query()
+            ->where('user_id', $this->user_id)
+            ->where('status', 'completed')
+            ->where('points_awarded', '>=', 100)
+            ->whereDoesntHave('discountOrder', fn ($query) => $query->where('status', '!=', 'cancelled'))
+            ->count();
     }
 
     /** تحديث المستوى حسب مجموع النقاط الكلي */

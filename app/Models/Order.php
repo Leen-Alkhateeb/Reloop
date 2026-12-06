@@ -12,7 +12,7 @@ class Order extends Model
     use HasFactory;
     protected $fillable = [
         'order_number', 'user_id', 'product_id', 'quantity', 'unit_price',
-        'seller_id','discount_percent','points_used','total','status','shipping_address','payment_provider','payment_reference',
+        'seller_id','discount_percent','discount_submission_id','points_used','total','status','shipping_address','payment_provider','payment_reference',
     ];
 
     protected $casts = [
@@ -38,5 +38,10 @@ class Order extends Model
     public function pointTransactions(): MorphMany
     {
         return $this->morphMany(PointTransaction::class, 'reference');
+    }
+
+    public function discountSubmission(): BelongsTo
+    {
+        return $this->belongsTo(Submission::class, 'discount_submission_id');
     }
 }

@@ -39,8 +39,8 @@
     </section>
 
     <section class="about-v3-photo-pair" aria-label="{{ __('ui.about_loop_label') }}">
-        <figure class="about-v3-photo about-v3-photo-collection"><img src="{{ asset('images/about/recycling-center.jpg') }}" alt="{{ __('ui.about_collection_photo_alt') }}" loading="lazy" decoding="async"><figcaption><span>{{ __('ui.drop_off_hubs') }}</span>{{ __('ui.about_collection_caption') }}</figcaption></figure>
-        <figure class="about-v3-photo about-v3-photo-impact"><img src="{{ asset('images/about/ewaste-pile.jpg') }}" alt="{{ __('ui.e_waste_pile_alt') }}" loading="lazy" decoding="async"><figcaption><span>{{ __('ui.research_note') }}</span>{{ __('ui.about_impact_caption') }}</figcaption></figure>
+        <figure class="about-v3-photo about-v3-photo-collection"><img src="{{ asset('images/about/recycling-center.jpg') }}" alt="{{ __('ui.about_collection_photo_alt') }}" decoding="async"><figcaption><span>{{ __('ui.drop_off_hubs') }}</span>{{ __('ui.about_collection_caption') }}</figcaption></figure>
+        <figure class="about-v3-photo about-v3-photo-impact"><img src="{{ asset('images/about/ewaste-pile.jpg') }}" alt="{{ __('ui.e_waste_pile_alt') }}" decoding="async"><figcaption><span>{{ __('ui.research_note') }}</span>{{ __('ui.about_impact_caption') }}</figcaption></figure>
     </section>
 </main>
 @endsection

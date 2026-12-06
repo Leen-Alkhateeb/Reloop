@@ -30,6 +30,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
 
     <link rel="stylesheet" href="{{ asset('css/reloop.css') }}?v={{ filemtime(public_path('css/reloop.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/reloop-motion.css') }}?v={{ filemtime(public_path('css/reloop-motion.css')) }}">
     @stack('head')
 </head>
 <body class="bg-surface text-gray-900 font-body antialiased {{ request()->routeIs('admin.*') && auth()->user()?->isAdmin() ? (request()->routeIs('admin.dashboard') ? 'admin-area admin-dashboard' : 'admin-area') : '' }}">
@@ -69,6 +70,11 @@
                 <a href="{{ route('admin.dashboard') }}" class="hidden sm:inline px-3 py-1.5 rounded-full border border-zinc-200 text-sm font-semibold hover:bg-zinc-100">{{ __('ui.admin') }}</a>
                 @endif
                 @if(auth()->user()->role === 'user')
+                    @php($unreadNotificationCount = auth()->user()->unreadNotifications()->count())
+                    <a href="{{ route('user.notifications') }}" aria-label="{{ __('ui.notifications') }}{{ $unreadNotificationCount ? ' ('.$unreadNotificationCount.')' : '' }}" class="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-zinc-200 bg-white text-[#1b3326] transition hover:border-lime-500 hover:bg-lime-50">
+                        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+                        @if($unreadNotificationCount)<span class="absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{{ $unreadNotificationCount > 9 ? '9+' : $unreadNotificationCount }}</span>@endif
+                    </a>
                     <a href="{{ route('user.wallet') }}"
                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-lime-100 border border-lime-500 text-lime-900 {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:p-1.5 max-[360px]:hidden' : '' }}">
                         <span class="material-symbols-outlined text-[16px]">eco</span>
@@ -76,9 +82,14 @@
                     </a>
                 @endif
                 <div class="relative">
+                    @php($profileAvatarUrl = auth()->user()->profile?->profile_image_url)
                     <button id="profile-menu-button" type="button" aria-expanded="false" aria-haspopup="menu"
-                            class="profile-avatar grid h-10 w-10 place-items-center rounded-full bg-gray-900 text-sm font-bold text-lime-300 ring-2 ring-white ring-offset-1 ring-offset-zinc-200 {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:h-8 max-[480px]:w-8' : '' }}">
-                        {{ strtoupper(substr(auth()->user()->name,0,1)) }}
+                            class="profile-avatar grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-gray-900 text-sm font-bold text-lime-300 ring-2 ring-white ring-offset-1 ring-offset-zinc-200 {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:h-8 max-[480px]:w-8' : '' }}">
+                        @if($profileAvatarUrl)
+                            <img src="{{ $profileAvatarUrl }}" alt="" class="h-full w-full object-cover" data-profile-avatar-image>
+                        @else
+                            <span data-profile-avatar-initial>{{ strtoupper(substr(auth()->user()->name,0,1)) }}</span>
+                        @endif
                     </button>
                     <div id="profile-menu" role="menu" class="profile-menu absolute right-0 top-12 hidden w-64 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-2 shadow-2xl">
                         <div class="px-3 py-3"><p class="font-bold">{{ auth()->user()->name }}</p><p class="mt-1 text-xs text-zinc-500">{{ auth()->user()->email }}</p></div>

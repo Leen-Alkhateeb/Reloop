@@ -17,6 +17,7 @@ use App\Models\SaleFinancialRecord;
 use App\Models\Submission;
 use App\Models\SubmissionImage;
 use App\Models\User;
+use App\Mail\NewInspectionMail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Http\UploadedFile;
@@ -28,6 +29,13 @@ use Tests\TestCase;
 class SocialPreferencesAiTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config()->set('services.ai.enabled', true);
+        config()->set('services.ai.provider', 'huggingface');
+    }
 
     public function test_social_comments_replies_likes_and_reports_are_persisted(): void
     {
@@ -143,7 +151,7 @@ class SocialPreferencesAiTest extends TestCase
             ->assertDontSee(route('user.rewards.redeem',$reward));
     }
 
-    public function test_approved_inspection_points_are_awarded_once_and_cannot_be_rejected_after_completion(): void
+    public function test_approved_inspection_awards_fixed_points_only_after_dropoff_visit(): void
     {
         $admin=User::factory()->create(['role'=>'admin','is_active'=>true]);
         $user=User::factory()->create(['role'=>'user','is_active'=>true]);
@@ -156,6 +164,14 @@ class SocialPreferencesAiTest extends TestCase
             'status'=>'pending_admin',
             'points_awarded'=>0,
         ]);
+        AiAnalysis::create([
+            'submission_id'=>$submission->id,
+            'detected_item'=>'Test phone',
+            'detected_condition'=>'working',
+            'recommendation'=>'approve',
+            'model'=>'test-model',
+            'raw_response'=>[],
+        ]);
         $review=[
             'status'=>'approved',
             'condition'=>'working',
@@ -163,41 +179,138 @@ class SocialPreferencesAiTest extends TestCase
         ];
 
         $this->actingAs($admin)->patch(route('admin.inspections.review',$submission),$review)->assertSessionHas('status');
-        $this->patch(route('admin.inspections.review',$submission),$review)->assertSessionHas('status');
-        $this->assertSame($category->base_points,$user->profile->fresh()->points_balance);
+        $originalDeadline=$submission->fresh()->dropoff_deadline;
+        $this->assertNotNull($originalDeadline);
+        $this->assertTrue($originalDeadline->between(now()->addHours(47),now()->addHours(49)));
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_type' => User::class,
+            'notifiable_id' => $user->id,
+            'type' => 'inspection_reviewed',
+        ]);
+        $this->actingAs($user)->get(route('user.inspections.show',$submission))
+            ->assertSuccessful()
+            ->assertSeeText(__('ui.inspection_approved_title'))
+            ->assertSeeText(__('ui.inspection_dropoff_deadline'))
+            ->assertSeeText(__('ui.inspection_find_hub'))
+            ->assertSeeText(__('ui.inspection_request_repair'))
+            ->assertSee(route('locations'), false)
+            ->assertSee(route('instant-repair'), false);
+        $this->actingAs($admin)->patch(route('admin.inspections.review',$submission),$review)->assertSessionHas('status');
+        $this->assertDatabaseCount('notifications', 1);
+        $this->assertSame(0,$user->profile->fresh()->points_balance);
+        $this->assertDatabaseCount('point_transactions',0);
+        $this->assertSame('approved',$submission->fresh()->status);
+
+        $this->travel(49)->hours();
+        $this->actingAs($admin)->postJson(route('api.admin.inspections.visit',$submission))->assertStatus(422);
+        $this->assertSame(0,$user->profile->fresh()->points_balance);
+        $this->actingAs($admin)->patch(route('admin.inspections.review',$submission),$review)->assertSessionHas('status');
+        $renewedDeadline=$submission->fresh()->dropoff_deadline;
+        $this->assertTrue($renewedDeadline->between(now()->addHours(47),now()->addHours(49)));
+        $this->assertDatabaseCount('notifications',2);
+
+        $this->actingAs($admin)->postJson(route('api.admin.inspections.visit',$submission))
+            ->assertOk()
+            ->assertJsonPath('data.points_awarded',100)
+            ->assertJsonPath('data.status','completed');
+        $this->postJson(route('api.admin.inspections.visit',$submission))->assertOk();
+        $this->assertSame(100,$user->profile->fresh()->points_balance);
+        $this->assertSame(100,$user->profile->fresh()->lifetime_points);
+        $this->assertSame(1,$user->profile->fresh()->availableDeviceDiscountCount());
         $this->assertDatabaseCount('point_transactions',1);
         $this->assertSame('completed',$submission->fresh()->status);
+        $this->assertDatabaseHas('notifications', ['notifiable_id' => $user->id, 'type' => 'inspection_dropoff_completed']);
         $this->patch(route('admin.inspections.review',$submission),[
             ...$review,
             'status'=>'rejected',
         ])->assertStatus(422);
         $this->assertDatabaseCount('point_transactions',1);
+
+        $seller=User::factory()->create(['role'=>'user','is_active'=>true]);
+        $firstProduct=$this->product($seller,$category);
+        $this->actingAs($user)->post(route('user.orders.store',$firstProduct),[
+            'shipping_address'=>'Amman',
+            'agreed_price'=>80,
+        ])->assertRedirect();
+        $firstOrder=Order::latest('id')->firstOrFail();
+        $this->assertSame(10,$firstOrder->discount_percent);
+        $this->assertSame(72.0,(float)$firstOrder->total);
+        $this->assertSame($submission->id,$firstOrder->discount_submission_id);
+        $this->assertSame(0,$user->profile->fresh()->availableDeviceDiscountCount());
+
+        $this->actingAs($seller)->patch(route('user.orders.status',$firstOrder),['status'=>'cancelled'])->assertRedirect();
+        $this->assertNull($firstOrder->fresh()->discount_submission_id);
+        $this->assertSame(1,$user->profile->fresh()->availableDeviceDiscountCount());
+        $replacementProduct=$this->product($seller,$category);
+        $this->actingAs($user)->post(route('user.orders.store',$replacementProduct),[
+            'shipping_address'=>'Amman',
+            'agreed_price'=>80,
+        ])->assertRedirect();
+        $replacementOrder=Order::latest('id')->firstOrFail();
+        $this->assertSame(10,$replacementOrder->discount_percent);
+        $this->assertSame($submission->id,$replacementOrder->discount_submission_id);
+        $this->assertSame(0,$user->profile->fresh()->availableDeviceDiscountCount());
+
+        $secondDropoff=Submission::create([
+            'user_id'=>$user->id,
+            'category_id'=>$category->id,
+            'title'=>'Another verified device',
+            'condition'=>'working',
+            'status'=>'completed',
+            'points_awarded'=>100,
+            'received_at'=>now(),
+        ]);
+        $thirdProduct=$this->product($seller,$category);
+        $this->actingAs($user)->post(route('user.orders.store',$thirdProduct),[
+            'shipping_address'=>'Amman',
+            'agreed_price'=>80,
+        ])->assertRedirect();
+        $thirdOrder=Order::latest('id')->firstOrFail();
+        $this->assertSame(10,$thirdOrder->discount_percent);
+        $this->assertSame(72.0,(float)$thirdOrder->total);
+        $this->assertSame($secondDropoff->id,$thirdOrder->discount_submission_id);
     }
 
-    public function test_ollama_vision_scan_stores_exact_provider_and_model_used(): void
+    public function test_ai_studio_keeps_its_existing_upload_form_and_offers_live_camera_capture(): void
+    {
+        $user=User::factory()->create(['role'=>'user','is_active'=>true]);
+
+        $this->actingAs($user)->get(route('inspect'))
+            ->assertSuccessful()
+            ->assertSee('id="inspection-form"', false)
+            ->assertSee('id="photos"', false)
+            ->assertSee('id="camera-open"', false)
+            ->assertSee('id="camera-dialog"', false)
+            ->assertSee('ai-studio-sticky', false)
+            ->assertSee(__('ui.ai_camera_capture'));
+    }
+
+    public function test_huggingface_vision_scan_stores_normalized_analysis_and_model_used(): void
     {
         Mail::fake();
         $user=User::factory()->create(['role'=>'user','is_active'=>true]);
+        $admin=User::factory()->create(['role'=>'admin','is_active'=>true]);
         $category=$this->category();
-        config()->set('services.ai.provider','ollama');
-        config()->set('services.ai.model','qwen3-vl:2b');
-        config()->set('services.ai.endpoint','http://127.0.0.1:11434');
+        config()->set('services.huggingface.token','test-token');
+        config()->set('services.huggingface.model','Qwen/Qwen2.5-VL-7B-Instruct');
+        config()->set('services.huggingface.endpoint','https://router.huggingface.co/v1/chat/completions');
         Http::fake([
-            '127.0.0.1:11434/api/show'=>Http::response(['capabilities'=>['completion','vision']],200),
-            '127.0.0.1:11434/api/chat'=>Http::response([
-                'message'=>['content'=>json_encode([
-                    'device_type'=>'smartphone',
-                    'brand'=>'Example',
-                    'model'=>'Example One',
-                    'visible_condition'=>'good',
-                    'specifications'=>['screen'=>'visible'],
-                    'estimate'=>75,
-                    'confidence'=>0.82,
+            'router.huggingface.co/v1/chat/completions'=>Http::response([
+                'choices'=>[['message'=>['content'=>json_encode([
+                    'is_electronic_device'=>true,
+                    'is_authentic_device_photo'=>true,
+                    'detected_item'=>'Smartphone',
+                    'detected_condition'=>'working',
+                    'suggested_points'=>100,
+                    'recommendation'=>'approve',
+                    'confidence'=>82,
                     'summary'=>'A phone is visible; model details are uncertain.',
-                ])],
+                    'estimated_value_jod'=>215.75,
+                ])]]],
             ],200),
         ]);
-        $image=new UploadedFile(public_path('images/devices/phone.jpg'),'phone.jpg','image/jpeg',null,true);
+        $image=$this->smallPng();
+        $originalImageBytes=file_get_contents($image->getRealPath());
 
         $this->actingAs($user)->post(route('user.inspections.store'),[
             'category_id'=>$category->id,
@@ -207,36 +320,208 @@ class SocialPreferencesAiTest extends TestCase
 
         $submission=Submission::firstOrFail();
         $analysis=AiAnalysis::firstOrFail();
-        $this->assertSame('Ollama',$analysis->provider);
-        $this->assertSame('qwen3-vl:2b',$analysis->model);
+        $this->assertSame('Hugging Face',$analysis->provider);
+        $this->assertSame('Qwen/Qwen2.5-VL-7B-Instruct',$analysis->model);
         $this->assertSame('pending_admin',$submission->status);
         $this->assertSame('82.00',$analysis->confidence);
-        Http::assertSent(fn(ClientRequest $request)=>$request->url()==='http://127.0.0.1:11434/api/chat'&&$request['model']==='qwen3-vl:2b');
-        $expectedImage=base64_encode(file_get_contents(public_path('images/devices/phone.jpg')));
-        Http::assertSent(fn(ClientRequest $request)=>$request->url()==='http://127.0.0.1:11434/api/chat'
-            &&($request['messages'][0]['images'][0]??null)===$expectedImage);
+        $this->assertSame(100,$analysis->suggested_points);
+        $this->assertSame('approve',$analysis->recommendation);
+        $this->assertSame('215.75',(string)$submission->fresh()->estimated_value);
+        Mail::assertSent(NewInspectionMail::class,fn(NewInspectionMail $mail)=>$mail->hasTo($admin->email));
+        $this->actingAs($admin)->getJson('/api/admin/inspections')
+            ->assertOk()
+            ->assertJsonPath('data.0.id',$submission->id);
+        Http::assertSent(fn(ClientRequest $request)=>$request->url()==='https://router.huggingface.co/v1/chat/completions'
+            &&$request['model']==='Qwen/Qwen2.5-VL-7B-Instruct'
+            &&str_starts_with($request['messages'][0]['content'][1]['image_url']['url'],'data:image/png;base64,'));
         $this->actingAs($user)->get(route('user.inspections.show',$submission))
             ->assertSuccessful()
-            ->assertSeeText('smartphone')
+            ->assertSeeText('Smartphone')
             ->assertSeeText(__('ui.inspection_condition_working'))
             ->assertSeeText('82%')
             ->assertSeeText(__('ui.ai_result_model'))
-            ->assertSeeText('Ollama')
-            ->assertSeeText('qwen3-vl:2b');
+            ->assertSeeText('Hugging Face')
+            ->assertSeeText('Qwen/Qwen2.5-VL-7B-Instruct')
+            ->assertSeeText(__('ui.ai_suggested_points'))
+            ->assertSeeText(__('ui.ai_recommendation_approve'));
+        $this->assertStringContainsString('215.75', $this->get(route('user.inspections.show',$submission))->getContent());
+        $this->assertStringContainsString(__('ui.ai_estimated_value_note'), $this->get(route('user.inspections.show',$submission))->getContent());
+        $adminImageResponse=$this->actingAs($admin)->get(route('admin.inspection-images.show',$submission->images()->first()));
+        $adminImageResponse->assertSuccessful()->assertHeader('Content-Type','image/png');
+        $adminImageResponse->assertHeader('Cache-Control','max-age=86400, private');
+        $adminImageResponse->assertHeader('Vary','Cookie');
+        $this->assertSame($originalImageBytes,$adminImageResponse->getContent());
+        $this->withHeaders(['If-None-Match'=>'"'.$submission->images()->first()->file_hash.'"'])
+            ->get(route('admin.inspection-images.show',$submission->images()->first()))
+            ->assertStatus(304);
     }
 
-    public function test_ollama_model_without_vision_capability_does_not_create_an_ai_result(): void
+    public function test_non_device_image_is_not_saved_as_a_successful_ai_analysis(): void
+    {
+        Mail::fake();
+        $user=User::factory()->create(['role'=>'user','is_active'=>true]);
+        $admin=User::factory()->create(['role'=>'admin','is_active'=>true]);
+        $category=$this->category();
+        config()->set('services.huggingface.token','test-token');
+        Http::fake(['router.huggingface.co/*'=>Http::response([
+            'choices'=>[['message'=>['content'=>json_encode([
+                'is_electronic_device'=>false,
+                'detected_item'=>'Unknown',
+                'confidence'=>0,
+                'detected_condition'=>'unknown',
+                'suggested_points'=>0,
+                'recommendation'=>'review',
+                'summary'=>'No electronic device is visible.',
+            ])]]],
+        ],200)]);
+
+        $this->actingAs($user)->post(route('user.inspections.store'),[
+            'category_id'=>$category->id,'title'=>'Unrelated image check','photos'=>[$this->smallPng()],
+        ])->assertRedirect(route('inspect'))->assertSessionHas('warning', __('ui.ai_scan_error_ai_not_electronic_device'));
+
+        $this->assertDatabaseCount('submissions',0);
+        $this->assertDatabaseCount('submission_images',0);
+        $this->assertDatabaseCount('ai_analyses',0);
+        Mail::assertNothingSent();
+        $this->actingAs($admin)->getJson('/api/admin/inspections')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+        $this->getJson('/api/admin/dashboard')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.recent_inspections')
+            ->assertJsonPath('data.stats.inspections', 0);
+    }
+
+    public function test_ai_configuration_is_checked_before_a_new_inspection_photo_is_saved(): void
+    {
+        $user=User::factory()->create(['role'=>'user','is_active'=>true]);
+        $category=$this->category();
+        config()->set('services.huggingface.token','');
+        Http::fake();
+
+        $this->actingAs($user)->post(route('user.inspections.store'),[
+            'category_id'=>$category->id,
+            'title'=>'Configuration check',
+            'photos'=>[$this->smallPng()],
+        ])->assertRedirect(route('inspect'))
+            ->assertSessionHas('warning',__('ui.ai_scan_error_huggingface_configuration_error'));
+
+        $this->assertDatabaseCount('submissions',0);
+        $this->assertDatabaseCount('submission_images',0);
+        Http::assertNothingSent();
+    }
+
+    public function test_gemini_configuration_is_checked_before_a_new_inspection_photo_is_saved(): void
+    {
+        $user=User::factory()->create(['role'=>'user','is_active'=>true]);
+        $category=$this->category();
+        config()->set('services.ai.provider','gemini');
+        config()->set('services.gemini.key','');
+        Http::fake();
+
+        $this->actingAs($user)->post(route('user.inspections.store'),[
+            'category_id'=>$category->id,
+            'title'=>'Gemini configuration check',
+            'photos'=>[$this->smallPng()],
+        ])->assertRedirect(route('inspect'))
+            ->assertSessionHas('warning',__('ui.ai_scan_error_gemini_configuration_error'));
+
+        $this->assertDatabaseCount('submissions',0);
+        $this->assertDatabaseCount('submission_images',0);
+        Http::assertNothingSent();
+    }
+
+    public function test_gemini_model_error_is_shown_to_the_user_instead_of_a_generic_failure(): void
+    {
+        $user=User::factory()->create(['role'=>'user','is_active'=>true]);
+        $category=$this->category();
+        config()->set('services.ai.provider','gemini');
+        config()->set('services.gemini.key','test-gemini-key');
+        config()->set('services.gemini.model','gemini-3.5-flash-lite');
+        Http::fake(['generativelanguage.googleapis.com/*'=>Http::response([
+            'error'=>['message'=>'Model unavailable'],
+        ],404)]);
+
+        $this->actingAs($user)->post(route('user.inspections.store'),[
+            'category_id'=>$category->id,
+            'title'=>'Gemini model error check',
+            'photos'=>[$this->smallPng()],
+        ])->assertRedirect()
+            ->assertSessionHas('warning',__('ui.ai_scan_error_gemini_model_unavailable'));
+
+        $this->assertDatabaseHas('submissions',['title'=>'Gemini model error check','ai_error'=>'gemini_model_unavailable']);
+        $this->assertDatabaseCount('ai_analyses',0);
+    }
+
+    public function test_paused_ai_scan_does_not_accept_or_send_uploaded_photos(): void
+    {
+        $user=User::factory()->create(['role'=>'user','is_active'=>true]);
+        $category=$this->category();
+        config()->set('services.ai.enabled', false);
+        Http::fake();
+
+        $this->actingAs($user)->post(route('user.inspections.store'),[
+            'category_id'=>$category->id,'title'=>'Paused scan','photos'=>[$this->smallPng()],
+        ])->assertRedirect(route('inspect'))
+            ->assertSessionHas('warning',__('ui.ai_temporarily_disabled'));
+
+        $this->assertDatabaseCount('submissions',0);
+        $this->assertDatabaseCount('submission_images',0);
+        Http::assertNothingSent();
+    }
+
+    public function test_paused_ai_studio_hides_photo_upload_controls(): void
+    {
+        $user=User::factory()->create(['role'=>'user','is_active'=>true]);
+        config()->set('services.ai.enabled', false);
+
+        $response=$this->actingAs($user)->get(route('inspect'))
+            ->assertSuccessful()
+            ->assertSeeText(__('ui.ai_temporarily_disabled'))
+            ->assertSee('id="inspection-form"', false)
+            ->assertSee('id="photos"', false)
+            ->assertSee('id="submit-scan"', false);
+        $this->assertMatchesRegularExpression('/<input[^>]*id="photos"[^>]*disabled/', $response->getContent());
+        $this->assertMatchesRegularExpression('/<button[^>]*id="submit-scan"[^>]*disabled/', $response->getContent());
+    }
+
+    public function test_non_authentic_device_image_is_discarded_without_sending_it_to_admin(): void
+    {
+        Mail::fake();
+        $user=User::factory()->create(['role'=>'user','is_active'=>true]);
+        User::factory()->create(['role'=>'admin','is_active'=>true]);
+        $category=$this->category();
+        config()->set('services.huggingface.token','test-token');
+        Http::fake(['router.huggingface.co/*'=>Http::response([
+            'choices'=>[['message'=>['content'=>json_encode([
+                'is_electronic_device'=>true,
+                'is_authentic_device_photo'=>false,
+                'detected_item'=>'Phone',
+                'summary'=>'This appears to be a product listing image.',
+            ])]]],
+        ],200)]);
+
+        $this->actingAs($user)->post(route('user.inspections.store'),[
+            'category_id'=>$category->id,'title'=>'Fake photo check','photos'=>[$this->smallPng()],
+        ])->assertRedirect(route('inspect'))
+            ->assertSessionHas('warning',__('ui.ai_scan_error_ai_not_authentic_device_photo'));
+
+        $this->assertDatabaseCount('submissions',0);
+        $this->assertDatabaseCount('submission_images',0);
+        $this->assertDatabaseCount('ai_analyses',0);
+        Mail::assertNothingSent();
+    }
+
+    public function test_huggingface_unauthorized_response_does_not_create_an_ai_result(): void
     {
         Mail::fake();
         $user=User::factory()->create(['role'=>'user','is_active'=>true]);
         $category=$this->category();
-        config()->set('services.ai.provider','ollama');
-        config()->set('services.ai.model','text-only-model');
-        config()->set('services.ai.endpoint','http://127.0.0.1:11434');
+        config()->set('services.huggingface.token','invalid-token');
         Http::fake([
-            '127.0.0.1:11434/api/show'=>Http::response(['capabilities'=>['completion']],200),
+            'router.huggingface.co/*'=>Http::response(['error'=>'Unauthorized'],401),
         ]);
-        $image=new UploadedFile(public_path('images/devices/phone.jpg'),'phone.jpg','image/jpeg',null,true);
+        $image=$this->smallPng();
 
         $this->actingAs($user)->post(route('user.inspections.store'),[
             'category_id'=>$category->id,
@@ -245,24 +530,24 @@ class SocialPreferencesAiTest extends TestCase
         ])->assertRedirect()->assertSessionHas('warning');
 
         $submission=Submission::firstOrFail();
-        $this->assertSame('vision_model_unavailable',$submission->ai_error);
+        $this->assertSame('huggingface_unauthorized',$submission->ai_error);
+        $this->assertSame('pending_ai',$submission->status);
         $this->assertCount(1,$submission->images);
         $this->assertDatabaseCount('ai_analyses',0);
-        Http::assertNotSent(fn(ClientRequest $request)=>str_ends_with($request->url(),'/api/chat'));
+        Mail::assertNothingSent();
+        Http::assertSentCount(1);
     }
 
-    public function test_ollama_timeout_keeps_the_photos_and_displays_a_retryable_error(): void
+    public function test_huggingface_timeout_keeps_photos_and_displays_a_retryable_error(): void
     {
         Mail::fake();
         $user=User::factory()->create(['role'=>'user','is_active'=>true]);
         $category=$this->category();
-        config()->set('services.ai.provider','ollama');
-        config()->set('services.ai.model','qwen3-vl:2b');
-        config()->set('services.ai.endpoint','http://127.0.0.1:11434');
+        config()->set('services.huggingface.token','test-token');
         Http::fake(function () {
             throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Operation timed out');
         });
-        $image=new UploadedFile(public_path('images/devices/phone.jpg'),'phone.jpg','image/jpeg',null,true);
+        $image=$this->smallPng();
 
         $this->actingAs($user)->post(route('user.inspections.store'),[
             'category_id'=>$category->id,
@@ -272,35 +557,85 @@ class SocialPreferencesAiTest extends TestCase
 
         $submission=Submission::firstOrFail();
         $this->assertSame('ai_timeout',$submission->ai_error);
+        $this->assertSame('pending_ai',$submission->status);
         $this->assertCount(1,$submission->images);
         $this->assertDatabaseCount('ai_analyses',0);
         $this->actingAs($user)->get(route('user.inspections.show',$submission))
             ->assertSee(__('ui.ai_scan_error_ai_timeout'));
     }
 
-    public function test_failed_ai_provider_keeps_uploaded_inspection_for_admin_review(): void
+    public function test_failed_huggingface_scan_keeps_uploaded_inspection_private_until_device_is_verified(): void
     {
         Mail::fake();
         $user=User::factory()->create(['role'=>'user','is_active'=>true]);
+        User::factory()->create(['role'=>'admin','is_active'=>true]);
         $category=$this->category();
-        config()->set('services.ai.provider','ollama');
-        config()->set('services.ai.model','qwen3-vl:2b');
-        config()->set('services.ai.endpoint','http://127.0.0.1:11434');
-        Http::fake([
-            '127.0.0.1:11434/api/show'=>Http::response(['capabilities'=>['completion','vision']],200),
-            '127.0.0.1:11434/api/chat'=>Http::response(['error'=>'model unavailable'],503),
-        ]);
-        $image=new UploadedFile(public_path('images/devices/phone.jpg'),'phone.jpg','image/jpeg',null,true);
+        config()->set('services.huggingface.token','test-token');
+        Http::fake(['router.huggingface.co/*'=>Http::sequence()
+            ->push(['error'=>'temporarily unavailable'],503)
+            ->push(['error'=>'temporarily unavailable'],503)
+            ->push(['error'=>'temporarily unavailable'],503)]);
+        $image=$this->smallPng();
 
         $this->actingAs($user)->post(route('user.inspections.store'),[
             'category_id'=>$category->id,'title'=>'Retryable inspection','photos'=>[$image],
         ])->assertRedirect()->assertSessionHas('warning');
 
         $submission=Submission::firstOrFail();
-        $this->assertSame('pending_admin',$submission->status);
+        $this->assertSame('pending_ai',$submission->status);
         $this->assertNotEmpty($submission->ai_error);
         $this->assertCount(1,$submission->images);
         $this->assertDatabaseCount('ai_analyses',0);
+        Mail::assertNothingSent();
+        Http::assertSentCount(3);
+    }
+
+    public function test_successful_ai_retry_notifies_admin_and_keeps_the_image_accessible(): void
+    {
+        Mail::fake();
+        $user=User::factory()->create(['role'=>'user','is_active'=>true]);
+        $admin=User::factory()->create(['role'=>'admin','is_active'=>true]);
+        $category=$this->category();
+        $submission=Submission::create([
+            'user_id'=>$user->id,
+            'category_id'=>$category->id,
+            'title'=>'Retry notification check',
+            'status'=>'pending_admin',
+            'ai_error'=>'ai_timeout',
+        ]);
+        $photo=$this->smallPng();
+        $photoBytes=file_get_contents($photo->getRealPath());
+        $submission->images()->create([
+            'path'=>'blob://submission/'.$submission->id.'/0',
+            'data'=>$photoBytes,
+            'mime_type'=>'image/png',
+            'file_size'=>strlen($photoBytes),
+            'file_hash'=>hash('sha256',$photoBytes),
+            'is_primary'=>true,
+            'sort_order'=>0,
+        ]);
+        config()->set('services.huggingface.token','test-token');
+        Http::fake(['router.huggingface.co/*'=>Http::response([
+            'choices'=>[['message'=>['content'=>json_encode([
+                'is_electronic_device'=>true,
+                'is_authentic_device_photo'=>true,
+                'detected_item'=>'Phone',
+                'confidence'=>91,
+                'detected_condition'=>'working',
+                'suggested_points'=>100,
+                'recommendation'=>'review',
+                'summary'=>'An electronic device is visible.',
+                'estimated_value_jod'=>140,
+            ])]]],
+        ],200)]);
+
+        $this->actingAs($user)->post(route('user.inspections.retry',$submission))->assertRedirect();
+
+        $this->assertDatabaseCount('ai_analyses',1);
+        Mail::assertSent(NewInspectionMail::class,fn(NewInspectionMail $mail)=>$mail->hasTo($admin->email));
+        $imageResponse=$this->actingAs($admin)->get(route('admin.inspection-images.show',$submission->images()->first()));
+        $imageResponse->assertSuccessful()->assertHeader('Content-Type','image/png');
+        $this->assertSame($photoBytes,$imageResponse->getContent());
     }
 
     public function test_inspection_image_over_64_kilobytes_is_stored_without_truncation(): void
@@ -308,21 +643,7 @@ class SocialPreferencesAiTest extends TestCase
         Mail::fake();
         $user=User::factory()->create(['role'=>'user','is_active'=>true]);
         $category=$this->category();
-        config()->set('services.ai.provider','ollama');
-        config()->set('services.ai.model','qwen3-vl:2b');
-        config()->set('services.ai.endpoint','http://127.0.0.1:11434');
-        Http::fake([
-            '127.0.0.1:11434/api/show'=>Http::response(['capabilities'=>['completion','vision']],200),
-            '127.0.0.1:11434/api/chat'=>Http::response([
-                'message'=>['content'=>json_encode([
-                    'device_type'=>'smartphone',
-                    'visible_condition'=>'good',
-                    'specifications'=>[],
-                    'estimate'=>75,
-                    'summary'=>'Visual estimate; details need review.',
-                ])],
-            ],200),
-        ]);
+        config()->set('services.huggingface.token','test-token');
         $photoPath=public_path('images/devices/phone.jpg');
         $expectedBytes=file_get_contents($photoPath);
         $this->assertGreaterThan(65535,strlen($expectedBytes));
@@ -349,6 +670,13 @@ class SocialPreferencesAiTest extends TestCase
         $this->get(route('community'))->assertDontSee('purchased');
         $buyer->profile()->update(['share_purchase_activity'=>true]);
         $this->get(route('community'))->assertSee('purchased');
+    }
+
+    private function smallPng(): UploadedFile
+    {
+        $bytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC');
+
+        return UploadedFile::fake()->createWithContent('device.png', $bytes);
     }
 
     private function category(): Category

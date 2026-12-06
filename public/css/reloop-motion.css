@@ -1,0 +1,77 @@
+/* Shared motion system: quiet entrances, visible-state loops, and reusable hero art. */
+:root{--reloop-motion-fast:180ms;--reloop-motion-medium:520ms;--reloop-motion-slow:900ms;--reloop-motion-ease:cubic-bezier(.2,.72,.2,1);--reloop-motion-distance:18px;--reloop-motion-stagger:55ms;--reloop-hero-glow:#c9f06a;--reloop-hero-forest:#1b3326;--reloop-hero-sage:#607462;--reloop-hero-grid:#e8ede6}
+.delight-heading{animation:reloop-heading-enter .68s var(--reloop-motion-ease) both}
+@keyframes reloop-heading-enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.delight-reveal{opacity:.001;transform:translateY(var(--reloop-motion-distance));transition:opacity var(--reloop-motion-medium) var(--reloop-motion-ease) var(--delight-stagger,0ms),transform var(--reloop-motion-medium) var(--reloop-motion-ease) var(--delight-stagger,0ms)}
+.delight-reveal.delight-shown{opacity:1;transform:translateY(0)}
+.delight-reveal.delight-active{will-change:transform,opacity}
+.delight-reveal:not(.delight-active){will-change:auto}
+.marketplace-product-card,.admin-panel,.admin-stat,.reviews-product-card,.hub-card,.eco-reward-card{transition:transform var(--reloop-motion-fast) var(--reloop-motion-ease),box-shadow var(--reloop-motion-fast) ease,border-color var(--reloop-motion-fast) ease}
+.marketplace-product-card:hover,.admin-stat:hover,.eco-reward-card:hover{transform:translateY(-4px) perspective(900px) rotateX(.45deg);box-shadow:0 18px 34px -26px #20332670}
+.admin-panel:hover{transform:translateY(-2px)}
+.marketplace-browse-link,.hero-primary,.instant-repair-primary,.about-v3-primary,.admin-primary-action,.reloop-delight-cta{position:relative;overflow:hidden;transition:transform var(--reloop-motion-fast) var(--reloop-motion-ease),box-shadow var(--reloop-motion-fast) ease,background-color var(--reloop-motion-fast) ease}
+.marketplace-browse-link:hover,.hero-primary:hover,.instant-repair-primary:hover,.about-v3-primary:hover,.admin-primary-action:hover,.reloop-delight-cta:hover{transform:translateY(-2px);box-shadow:0 12px 22px -16px #1b332699}
+.marketplace-browse-link .material-symbols-outlined,.hero-primary .material-symbols-outlined,.instant-repair-primary .material-symbols-outlined,.about-v3-primary .material-symbols-outlined{transition:transform var(--reloop-motion-fast) ease}
+.marketplace-browse-link:hover .material-symbols-outlined,.hero-primary:hover .material-symbols-outlined,.instant-repair-primary:hover .material-symbols-outlined,.about-v3-primary:hover .material-symbols-outlined{transform:translateX(3px)}
+.marketplace-hero,.ai-studio-hero,.hubs-hero,.about-v3-hero,.instant-repair-hero,.reviews-community-hero,.hero-fullbleed,.reloop-page-hero{isolation:isolate}
+.marketplace-hero,.ai-studio-hero,.hubs-hero,.about-v3-hero,.instant-repair-hero,.reviews-community-hero,.hero-fullbleed,.technician-page-hero{animation:reloop-hero-enter .72s var(--reloop-motion-ease) both}
+@keyframes reloop-hero-enter{from{opacity:.72;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.marketplace-hero-copy>*{animation:reloop-heading-enter .62s var(--reloop-motion-ease) both}
+.marketplace-hero-copy>*:nth-child(2){animation-delay:80ms}.marketplace-hero-copy>*:nth-child(3){animation-delay:140ms}.marketplace-hero-copy>*:nth-child(4){animation-delay:200ms}.marketplace-hero-copy>*:nth-child(5){animation-delay:260ms}
+.marketplace-hero-art{translate:var(--hero-parallax-x,0) var(--hero-parallax-y,0);transform:translateY(-50%);will-change:auto}
+.marketplace-art-phone{animation:market-phone-float 5.6s ease-in-out infinite}
+.marketplace-art-laptop{animation:market-laptop-float 6.4s ease-in-out infinite}
+.marketplace-art-cycle{animation:reloop-badge-pulse 3.2s ease-in-out infinite,market-orbit-turn 24s linear infinite}
+.marketplace-art-dot{animation:reloop-twinkle 3s ease-in-out infinite}.marketplace-art-dot.dot-two{animation-delay:1.25s}
+.marketplace-art-orbit{transform-origin:center;animation-duration:48s!important}
+.marketplace-art-orbit.orbit-two{animation-duration:58s!important}
+.hubs-hero-mark,.about-v3-visual,.instant-repair-stage{translate:var(--hero-parallax-x,0) var(--hero-parallax-y,0);will-change:auto}
+.hubs-hero-mark i,.about-v3-visual-core i{animation:reloop-badge-pulse 3.4s ease-in-out infinite}
+.hubs-hero-mark>.material-symbols-outlined,.about-v3-visual-core>.material-symbols-outlined{animation:reloop-slow-turn 24s linear infinite}
+.hubs-hero-stats strong,.reviews-hero-count strong,.about-v3-stat strong,.admin-stat strong,.delight-count-up{font-variant-numeric:tabular-nums}
+.marketplace-live-dot,.marketplace-hero-meta .marketplace-live-dot,.reviews-community-hero .reviews-community-eyebrow .material-symbols-outlined{animation:reloop-badge-pulse 2.4s ease-in-out infinite}
+.marketplace-hero-rule span{animation:reloop-indicator-progress 3.6s ease-in-out infinite;transform-origin:left center}
+.marketplace-hero-rule span:nth-child(2){animation-delay:1.2s}.marketplace-hero-rule span:nth-child(3){animation-delay:2.4s}
+.ai-studio-hero:after{animation:ai-studio-orbit 24s ease-in-out infinite alternate}
+.ai-studio-page .ai-studio-sticky-brand>.material-symbols-outlined{animation:reloop-slow-turn 30s linear infinite}
+.admin-page-hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #dce8cf;border-radius:1.35rem;background:radial-gradient(ellipse at 88% 12%,#d5ecae8a,transparent 34%),linear-gradient(112deg,#f2f8e8,#e8f2db 70%,#e1edcf);padding:clamp(1.25rem,3vw,2rem);}
+.admin-page-hero:after{position:absolute;z-index:-1;inset-inline-end:5%;top:-40%;width:15rem;aspect-ratio:1;border:1px solid #9bbf6b55;border-radius:50%;content:"";animation:reloop-slow-turn 50s linear infinite}
+.admin-page-hero h1{color:#203326}.admin-page-hero p{color:#53664d}.admin-page-hero>.admin-primary-action{position:relative;z-index:2;margin-inline-end:8rem}.admin-page-hero>.admin-hero-orbit{inset-inline-end:3%;width:5rem;pointer-events:none;opacity:.72}
+.admin-hero-orbit{position:absolute;inset-inline-end:8%;top:50%;display:grid;width:6rem;aspect-ratio:1;place-items:center;transform:translateY(-50%);color:#54783a}
+.admin-hero-orbit i{position:absolute;inset:0;border:1px solid #799c5355;border-radius:50%;transform:scaleX(1.55) rotate(-28deg)}.admin-hero-orbit i+ i{transform:scaleX(1.55) rotate(28deg)}
+.admin-hero-orbit b{display:grid;width:3.6rem;aspect-ratio:1;place-items:center;border-radius:50%;background:#c9f06a;color:#203326;font-size:1.8rem;box-shadow:0 0 0 .65rem #c9f06a26;animation:reloop-slow-turn 28s linear infinite,reloop-badge-pulse 3s ease-in-out infinite}
+.page-hero-glow{position:absolute;z-index:-1;pointer-events:none;width:22rem;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#d7ef9c70 0,transparent 68%);animation:reloop-aurora 18s ease-in-out infinite alternate}
+.page-hero-glow-one{inset-inline-end:-9rem;top:-11rem}.page-hero-glow-two{inset-inline-start:16%;bottom:-16rem;opacity:.55;animation-delay:-8s}
+.page-hero-shimmer{position:absolute;z-index:-1;top:-40%;bottom:-40%;inset-inline-start:-55%;width:35%;background:linear-gradient(90deg,transparent,#ffffff40,transparent);transform:skewX(-24deg);animation:reloop-shimmer 8s ease-in-out infinite}
+.page-hero-orbits{position:absolute;z-index:-1;inset-inline-end:4%;top:50%;width:min(34vw,27rem);aspect-ratio:1.35;transform:translateY(-50%);pointer-events:none}
+.page-hero-orbits>span{position:absolute;inset:12%;border:1px solid #75994d37;border-radius:50%;transform:rotate(-24deg) scaleY(.64);animation:reloop-slow-turn 54s linear infinite}
+.page-hero-orbits>span+span{inset:0;transform:rotate(23deg) scaleY(.62);animation-direction:reverse;animation-duration:48s}
+.page-hero-orbits>i{position:absolute;top:10%;inset-inline-start:25%;width:.45rem;aspect-ratio:1;border-radius:50%;background:#75ad38;box-shadow:0 0 0 .25rem #75ad3822;animation:reloop-twinkle 3.2s ease-in-out infinite}
+.page-hero-orbits>i+i{top:auto;bottom:7%;inset-inline-start:auto;inset-inline-end:17%;animation-delay:1.6s}
+.page-hero-floating-card{display:grid;place-items:center;border:1px solid #ffffff70;border-radius:1.2rem;background:linear-gradient(145deg,#ffffffb3,#ffffff73);color:#31533b;box-shadow:0 20px 45px -28px #172a2166;backdrop-filter:blur(12px)}
+.page-hero-floating-card>.material-symbols-outlined{font-size:inherit}
+.technician-page-hero{position:relative;display:flex;min-height:20rem;align-items:center;overflow:hidden;border:1px solid #dce8cf;border-radius:1.5rem;background:linear-gradient(112deg,#f2f8e8,#e8f2db 70%,#e1edcf);padding:clamp(1.5rem,5vw,3.5rem)}
+.technician-hero-copy{position:relative;z-index:1;max-width:39rem}.technician-hero-copy h1{margin-top:1.2rem;color:#203326;font-size:clamp(2.5rem,5vw,4.5rem);font-weight:800;letter-spacing:-.045em;line-height:1}.technician-hero-copy p{margin-top:.8rem;color:#53664d;line-height:1.65}.technician-hero-pill{display:inline-flex;align-items:center;gap:.55rem;border:1px solid #d2e3c2;border-radius:999px;background:#f7faef;padding:.45rem .8rem;color:#425c36;font-size:.7rem;font-weight:800;letter-spacing:.06em}.technician-hero-pill i{width:.5rem;aspect-ratio:1;border-radius:50%;background:#6cb41f;box-shadow:0 0 0 .25rem #6cb41f1c;animation:reloop-badge-pulse 2.5s ease-in-out infinite}.technician-hero-art{position:absolute;inset-inline-end:9%;top:50%;width:18rem;height:13rem;transform:translateY(-50%)}.technician-tool-card,.technician-check-card{position:absolute;width:5.5rem;height:5.5rem;font-size:2rem;animation:market-phone-float 5.5s ease-in-out infinite}.technician-tool-card{top:1rem;inset-inline-start:2rem;transform:rotate(-10deg)}.technician-check-card{bottom:.5rem;inset-inline-end:1rem;animation-delay:-2.5s}.technician-recycle-badge{position:absolute;top:35%;inset-inline-start:45%;display:grid;width:3.8rem;aspect-ratio:1;place-items:center;border-radius:50%;background:#c9f06a;color:#203326;font-size:1.8rem;box-shadow:0 0 0 .6rem #c9f06a25;animation:reloop-slow-turn 30s linear infinite,reloop-badge-pulse 3s ease-in-out infinite}
+.marketplace-hero-art .art-device{animation:market-phone-float 5.6s ease-in-out infinite}.marketplace-hero-art .art-laptop{animation:market-laptop-float 6.4s ease-in-out infinite}
+.reloop-page-hero .page-hero-glow{z-index:0}.reloop-page-hero .page-hero-orbits{z-index:0}
+.delight-reveal.delight-shown>.marketplace-image-shell,.delight-reveal.delight-shown .marketplace-product-info{animation:reloop-card-enter .58s var(--reloop-motion-ease) both}
+@keyframes reloop-card-enter{from{opacity:.65;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes reloop-aurora{from{transform:translate3d(-4%,2%,0) scale(.96)}to{transform:translate3d(5%,-3%,0) scale(1.06)}}
+@keyframes reloop-shimmer{0%,55%{opacity:0;transform:translateX(0) skewX(-24deg)}65%{opacity:.75}100%{opacity:0;transform:translateX(480%) skewX(-24deg)}}
+@keyframes reloop-slow-turn{to{transform:rotate(360deg)}}
+@keyframes reloop-badge-pulse{0%,100%{box-shadow:0 0 0 .2rem #c9f06a20}50%{box-shadow:0 0 0 .7rem #c9f06a08}}
+@keyframes reloop-twinkle{0%,100%{opacity:.4;transform:scale(.78)}50%{opacity:1;transform:scale(1.12)}}
+@keyframes reloop-indicator-progress{0%,100%{opacity:.55;transform:scaleX(.45)}50%{opacity:1;transform:scaleX(1)}}
+html.reloop-page-hidden *{animation-play-state:paused!important}
+.marketplace-hero:not(.delight-active) .marketplace-art-device,.marketplace-hero:not(.delight-active) .marketplace-art-cycle,.marketplace-hero:not(.delight-active) .marketplace-art-orbit,.marketplace-hero:not(.delight-active) .marketplace-art-dot,.hubs-hero:not(.delight-active) .hubs-hero-mark,.about-v3-hero:not(.delight-active) .about-v3-visual,.instant-repair-hero:not(.delight-active) .instant-repair-stage{animation-play-state:paused!important}
+.marketplace-hero:not(.delight-active) .marketplace-art-phone,.marketplace-hero:not(.delight-active) .marketplace-art-laptop{animation-play-state:paused!important}
+html[data-theme="dark"] .admin-page-hero{border-color:#3c4b3e;background:radial-gradient(ellipse at 88% 12%,#6b8b4a33,transparent 34%),linear-gradient(112deg,#1c2a21,#243326 70%,#263629)}
+html[data-theme="dark"] .admin-page-hero h1{color:#edf3e8}html[data-theme="dark"] .admin-page-hero p{color:#c1ccc0}html[data-theme="dark"] .admin-hero-orbit{color:#c9f06a}html[data-theme="dark"] .admin-hero-orbit i{border-color:#c9f06a44}
+html[data-theme="dark"] .technician-page-hero{border-color:#3c4b3e;background:radial-gradient(ellipse at 86% 20%,#789d4c33,transparent 38%),linear-gradient(112deg,#1c2a21,#243326 70%,#263629)}html[data-theme="dark"] .technician-hero-copy h1{color:#edf3e8}html[data-theme="dark"] .technician-hero-copy p{color:#c1ccc0}html[data-theme="dark"] .technician-hero-pill{border-color:#465342;background:#28342a;color:#dcebd1}
+@media(max-width:760px){.page-hero-orbits{inset-inline-end:-12%;width:52vw;opacity:.56}.page-hero-glow{width:14rem}.page-hero-floating-card{backdrop-filter:blur(6px)}.admin-hero-orbit{inset-inline-end:2%;width:3.5rem;opacity:.35}.admin-hero-orbit b{width:2.4rem;font-size:1.1rem}.admin-page-hero{padding-inline-end:4.5rem}.admin-page-hero>.admin-primary-action{margin-inline-end:3.5rem}.marketplace-hero-art{translate:none!important}.delight-reveal{transform:translateY(12px)}}
+@media(max-width:760px){.technician-page-hero{min-height:22rem;padding:1.4rem}.technician-hero-copy{max-width:100%;padding-bottom:7rem}.technician-hero-copy h1{font-size:clamp(2.4rem,11vw,3.5rem)}.technician-hero-art{inset-inline-end:-1.5rem;top:auto;bottom:-1rem;width:14rem;height:9rem;opacity:.55}.technician-tool-card,.technician-check-card{width:4rem;height:4rem;font-size:1.4rem}.technician-recycle-badge{width:2.8rem;font-size:1.3rem}}
+@media(prefers-reduced-motion:reduce){body.reloop-page-enter{animation:reloop-page-enter .18s ease-out both}.delight-heading{animation:reloop-heading-enter .18s ease-out both}.delight-reveal{opacity:1;transform:none;transition:opacity .18s ease}.marketplace-hero,.ai-studio-hero,.hubs-hero,.about-v3-hero,.instant-repair-hero,.reviews-community-hero,.hero-fullbleed,.technician-page-hero{animation:reloop-heading-enter .18s ease-out both}.marketplace-hero-art,.marketplace-art-device,.marketplace-art-orbit,.marketplace-art-dot,.marketplace-art-cycle,.page-hero-glow,.page-hero-orbits,.page-hero-shimmer,.admin-hero-orbit,.hubs-hero-mark,.about-v3-visual,.instant-repair-stage,.ai-studio-hero:after,.technician-tool-card,.technician-check-card,.technician-recycle-badge,.technician-hero-pill i{animation:none!important;translate:none!important}.marketplace-product-card:hover,.admin-panel:hover,.admin-stat:hover,.eco-reward-card:hover,.marketplace-browse-link:hover,.hero-primary:hover,.instant-repair-primary:hover,.about-v3-primary:hover,.admin-primary-action:hover,.reloop-delight-cta:hover{transform:none;transition:none}.marketplace-hero-rule span{animation:none}.delight-reveal.delight-shown>.marketplace-image-shell,.delight-reveal.delight-shown .marketplace-product-info{animation:none}}
+
+/* Content must stay visible even when motion observers are unavailable or disabled. */
+.delight-reveal{opacity:1!important;transform:none!important;transition:none!important}
+

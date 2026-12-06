@@ -382,14 +382,55 @@ if (root && configElement) {
     const renderInspections = (items) => items.map((item) => {
         const ai = item.ai_analysis;
         const completed = Number(item.points_awarded) > 0;
+        const deadlinePassed = Boolean(item.dropoff_deadline && new Date(item.dropoff_deadline).getTime() < Date.now());
+        const visitAction = item.status === 'approved' && !completed && !deadlinePassed
+                ? `<button type="button" data-confirm-visit="${item.id}" class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-lime-600 px-4 py-2 font-bold text-white transition hover:bg-lime-700 sm:w-auto">${escapeHtml(labels.confirm_dropoff_visit)}</button>`
+            : item.status === 'approved' && !completed && deadlinePassed
+                    ? `<p class="rounded-xl bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">${escapeHtml(labels.dropoff_expired)}</p>`
+            : completed
+                    ? `<p class="rounded-xl bg-lime-50 px-4 py-3 text-sm font-bold text-lime-900">${escapeHtml(labels.dropoff_visit_completed)} · +${Number(item.points_awarded)} ${escapeHtml(labels.points)}</p>`
+                : '';
+        const readAction = item.is_read
+                ? `<span class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-lime-100 px-3 py-2 text-sm font-bold text-lime-900"><span class="material-symbols-outlined text-lg" aria-hidden="true">check_circle</span>${escapeHtml(labels.inspection_read)}</span>`
+                : `<button type="button" data-mark-inspection-read="${item.id}" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-lime-700 bg-white px-4 py-2 text-sm font-bold text-lime-900 transition hover:bg-lime-50 sm:w-auto"><span class="material-symbols-outlined text-lg" aria-hidden="true">check</span>${escapeHtml(labels.inspection_mark_as_read)}</button>`;
         const statusSelect = `<select name="${completed ? 'status_display' : 'status'}" aria-label="${escapeHtml(labels.status)}" class="rounded-xl border-zinc-300" ${completed ? 'disabled' : ''}>${['pending_admin', 'approved', 'rejected'].map((value) => `<option value="${value}" ${value === (completed ? 'approved' : item.status) ? 'selected' : ''}>${escapeHtml(localizedStatus(value))}</option>`).join('')}</select>${completed ? '<input type="hidden" name="status" value="approved">' : ''}`;
-        return card(
-            `<div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-lg font-bold">${escapeHtml(item.title)}</h2><p class="mt-1 text-sm text-zinc-600">${escapeHtml(labels.submitted_by)} ${escapeHtml(item.user?.name)} · ${escapeHtml(item.category?.name)} · ${escapeHtml(localizedStatus(item.status))}</p>${ai ? `<p class="mt-2 text-sm text-zinc-600">AI: ${escapeHtml(ai.detected_item || '—')} · ${escapeHtml(localizedCondition(ai.condition))} · ${escapeHtml(ai.confidence ?? '—')}% · ${escapeHtml(ai.model || '—')}</p>` : ''}</div><a href="${escapeHtml(paths.inspections.webShow.replace('__id__', encodeURIComponent(item.id)))}" class="rounded-lg border px-3 py-2 text-sm font-semibold">${escapeHtml(labels.view_photos)} (${item.images_count})</a></div><form class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-review-id="${item.id}">${statusSelect}<select name="condition" aria-label="${escapeHtml(labels.condition)}" class="rounded-xl border-zinc-300">${['working', 'damaged', 'broken', 'unknown'].map((value) => `<option value="${value}" ${value === item.condition ? 'selected' : ''}>${escapeHtml(localizedCondition(value))}</option>`).join('')}</select><input name="brand" value="${escapeHtml(item.brand)}" placeholder="${escapeHtml(labels.brand)}" class="rounded-xl border-zinc-300"><input name="model" value="${escapeHtml(item.model)}" placeholder="${escapeHtml(labels.model)}" class="rounded-xl border-zinc-300"><input name="device_type" value="${escapeHtml(item.device_type)}" placeholder="${escapeHtml(labels.device_type)}" class="rounded-xl border-zinc-300"><input name="estimated_value" type="number" min="0" step="0.01" value="${escapeHtml(item.estimated_value)}" placeholder="${escapeHtml(labels.estimated_value)}" class="rounded-xl border-zinc-300"><input name="notes" value="${escapeHtml(item.rejection_reason)}" placeholder="${escapeHtml(labels.review_notes)}" class="rounded-xl border-zinc-300 sm:col-span-2"><button class="rounded-xl bg-gray-900 px-4 py-2 font-semibold text-white">${escapeHtml(labels.save_review)}</button></form>`
-        );
+        const fieldClass = 'min-h-11 w-full rounded-xl border-zinc-300 bg-white text-sm';
+        const field = (label, input) => `<label class="grid min-w-0 gap-1.5 text-xs font-semibold text-zinc-600">${escapeHtml(label)}${input}</label>`;
+        const reviewFields = [
+            field(labels.status, statusSelect.replace('rounded-xl border-zinc-300', fieldClass)),
+            field(labels.condition, `<select name="condition" aria-label="${escapeHtml(labels.condition)}" class="${fieldClass}">${['working', 'damaged', 'broken', 'unknown'].map((value) => `<option value="${value}" ${value === item.condition ? 'selected' : ''}>${escapeHtml(localizedCondition(value))}</option>`).join('')}</select>`),
+            field(labels.device_type, `<input name="device_type" value="${escapeHtml(item.device_type || '')}" class="${fieldClass}">`),
+            field(labels.brand, `<input name="brand" value="${escapeHtml(item.brand || '')}" class="${fieldClass}">`),
+            field(labels.model, `<input name="model" value="${escapeHtml(item.model || '')}" class="${fieldClass}">`),
+            field(labels.estimated_value, `<div class="relative"><input name="estimated_value" type="number" min="0" step="0.01" value="${escapeHtml(item.estimated_value ?? '')}" class="${fieldClass} pe-12"><span class="pointer-events-none absolute inset-y-0 end-3 flex items-center text-[11px] font-bold text-zinc-400">JOD</span></div>`),
+            field(labels.review_notes, `<input name="notes" value="${escapeHtml(item.rejection_reason || '')}" class="${fieldClass}">`),
+        ].join('');
+
+        return `<article class="overflow-hidden rounded-2xl border border-zinc-200 bg-white p-0 shadow-sm transition hover:border-lime-300 hover:shadow-md">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 bg-gradient-to-r from-lime-50 via-white to-white p-3 sm:p-4">
+                <div class="min-w-0 flex-1">
+                    <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <h2 class="max-w-full truncate text-base font-bold text-[#1b3326] sm:text-lg">${escapeHtml(item.title)}</h2>
+                        <span class="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold">${escapeHtml(localizedStatus(item.status))}</span>
+                        <span class="text-xs font-semibold text-zinc-400">#${item.id}</span>
+                    </div>
+                    <div class="mt-1.5 flex min-w-0 items-center gap-2">
+                        <span class="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-[#1b3326] text-xs font-bold text-lime-300">${item.user?.avatar_url ? `<img src="${escapeHtml(item.user.avatar_url)}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">` : escapeHtml(String(item.user?.name || '?').slice(0, 1).toUpperCase())}</span>
+                        <p class="min-w-0 truncate text-xs text-zinc-500 sm:text-sm">${escapeHtml(labels.submitted_by)} <span class="font-semibold text-zinc-700">${escapeHtml(item.user?.name || '—')}</span><span class="mx-1 text-zinc-300">·</span>${escapeHtml(item.category?.name || '—')}</p>
+                    </div>
+                    ${ai || item.dropoff_deadline ? `<div class="mt-2 flex flex-wrap gap-2">${ai ? `<span class="rounded-lg bg-lime-50 px-2.5 py-1 text-xs font-medium text-[#1b3326]">${escapeHtml(ai.detected_item || '—')} · ${escapeHtml(localizedCondition(ai.condition))} · ${escapeHtml(ai.confidence ?? '—')}%</span>` : ''}${item.dropoff_deadline ? `<span class="rounded-lg bg-white/80 px-2.5 py-1 text-xs font-medium text-zinc-600">${escapeHtml(labels.dropoff_deadline)}: ${escapeHtml(formatDate(item.dropoff_deadline))}</span>` : ''}</div>` : ''}
+                </div>
+                <a href="${escapeHtml(paths.inspections.webShow.replace('__id__', encodeURIComponent(item.id)))}" class="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold transition hover:border-lime-500 hover:bg-lime-50"><span class="material-symbols-outlined text-base">image</span>${escapeHtml(labels.view_photos)} (${item.images_count})</a>
+            </div>
+            <form class="grid gap-3 bg-[#fbfcfa] p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3" data-review-id="${item.id}">
+                ${reviewFields}
+                <div class="flex flex-col gap-3 border-t border-zinc-200 pt-4 sm:col-span-2 sm:flex-row sm:flex-wrap sm:items-center xl:col-span-3"><button type="submit" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1b3326] px-5 font-bold text-white shadow-sm transition hover:bg-[#294a37] sm:w-auto"><span class="material-symbols-outlined text-lg">verified</span>${escapeHtml(item.status === 'approved' ? labels.save_review : labels.approve_inspection)}</button>${visitAction}${readAction}</div>
+            </form>
+        </article>`;
     }).join('');
 
     const renderUsers = (items) => items.map((item) => card(
-        `<div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="truncate text-lg font-bold">${escapeHtml(item.name)}</h2><p class="truncate text-sm text-zinc-600">${escapeHtml(item.email)}</p></div><span class="rounded-full px-2.5 py-1 text-xs font-bold ${item.is_active ? 'bg-lime-100 text-lime-900' : 'bg-zinc-100 text-zinc-600'}">${escapeHtml(item.is_active ? labels.active : labels.inactive)}</span></div><div class="mt-4 flex flex-wrap items-end gap-2"><label class="text-sm font-semibold">${escapeHtml(labels.role)}<select class="mt-1 block rounded-lg border-zinc-300" data-user-role="${item.id}">${Object.entries(labels.roles).map(([value, name]) => `<option value="${value}" ${item.role === value ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}</select></label><button type="button" class="rounded-lg border px-3 py-2 text-sm font-semibold" data-user-save-role="${item.id}">${escapeHtml(labels.save)}</button><button type="button" class="rounded-lg border px-3 py-2 text-sm font-semibold" data-user-toggle-active="${item.id}">${escapeHtml(item.is_active ? labels.deactivate : labels.activate)}</button></div>`
+        `<div class="flex items-start justify-between gap-3"><div class="flex min-w-0 items-center gap-3"><span class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-gray-900 text-sm font-bold text-lime-300">${item.avatar_url ? `<img src="${escapeHtml(item.avatar_url)}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">` : escapeHtml(String(item.name || '?').slice(0, 1).toUpperCase())}</span><div class="min-w-0"><h2 class="truncate text-lg font-bold">${escapeHtml(item.name)}</h2><p class="truncate text-sm text-zinc-600">${escapeHtml(item.email)}</p></div></div><span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${item.is_active ? 'bg-lime-100 text-lime-900' : 'bg-zinc-100 text-zinc-600'}">${escapeHtml(item.is_active ? labels.active : labels.inactive)}</span></div><div class="mt-4 flex flex-wrap items-end gap-2"><label class="text-sm font-semibold">${escapeHtml(labels.role)}<select class="mt-1 block rounded-lg border-zinc-300" data-user-role="${item.id}">${Object.entries(labels.roles).map(([value, name]) => `<option value="${value}" ${item.role === value ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}</select></label><button type="button" class="rounded-lg border px-3 py-2 text-sm font-semibold" data-user-save-role="${item.id}">${escapeHtml(labels.save)}</button><button type="button" class="rounded-lg border px-3 py-2 text-sm font-semibold" data-user-toggle-active="${item.id}">${escapeHtml(item.is_active ? labels.deactivate : labels.activate)}</button></div>`
     )).join('');
 
     const renderOrders = (items) => items.map((item) => card(
@@ -985,6 +1026,35 @@ if (root && configElement) {
     };
 
     root.addEventListener('click', async (event) => {
+        const markInspectionReadButton = event.target.closest('[data-mark-inspection-read]');
+        if (markInspectionReadButton) {
+            markInspectionReadButton.disabled = true;
+            try {
+                const url = paths.inspections.read.replace('__id__', encodeURIComponent(markInspectionReadButton.dataset.markInspectionRead));
+                const payload = await request(url, 'PATCH', {});
+                displayMessage(message, payload.message);
+                await loadCollection(state.page, false);
+            } catch (error) {
+                displayMessage(message, error.message || labels.request_failed, true);
+                markInspectionReadButton.disabled = false;
+            }
+            return;
+        }
+
+        const confirmVisitButton = event.target.closest('[data-confirm-visit]');
+        if (confirmVisitButton) {
+            confirmVisitButton.disabled = true;
+            try {
+                const payload = await request(paths.inspections.visit.replace('__id__', encodeURIComponent(confirmVisitButton.dataset.confirmVisit)), 'POST', {});
+                displayMessage(message, payload.message);
+                await loadCollection(state.page, false);
+            } catch (error) {
+                displayMessage(message, error.message || labels.request_failed, true);
+            } finally {
+                confirmVisitButton.disabled = false;
+            }
+            return;
+        }
         const retry = event.target.closest('[data-admin-retry]');
         if (retry) {
             if (retry.dataset.adminRetry === 'sales') await loadSales(state.salesPage);

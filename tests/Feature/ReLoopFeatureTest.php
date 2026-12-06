@@ -27,6 +27,16 @@ class ReLoopFeatureTest extends TestCase
         $this->actingAs($user)->get('/admin/dashboard')->assertForbidden();
     }
 
+    public function test_technician_dashboard_uses_the_shared_responsive_hero(): void
+    {
+        $technician=User::factory()->create(['role'=>'technician','is_active'=>true]);
+        $this->actingAs($technician)->get(route('technician.dashboard'))
+            ->assertOk()
+            ->assertSee('technician-page-hero', false)
+            ->assertSee(__('ui.technician_dashboard_intro'))
+            ->assertSee(route('instant-repair'), false);
+    }
+
     public function test_friend_request_accept_creates_conversation_and_notification(): void
     {
         $a=User::factory()->create(['role'=>'user','is_active'=>true]);

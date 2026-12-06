@@ -5,7 +5,7 @@
     <header class="hubs-hero">
         <div class="hubs-hero-copy"><span class="hubs-eyebrow"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ __('ui.drop_off_network') }}</span><h1>{{ __('ui.drop_off_hubs') }}</h1><p>{{ __('ui.hub_hero_intro') }}</p></div>
         <div class="hubs-hero-mark" aria-hidden="true"><span class="material-symbols-outlined">location_on</span><i></i></div>
-        <div class="hubs-hero-stats"><div><strong>{{ $hubs->count() }}</strong><span>{{ __('ui.active_centers') }}</span></div><div><strong>{{ $mapHubs->count() }}</strong><span>{{ __('ui.verified_centers') }}</span></div><div><strong>{{ $hubs->pluck('city')->filter()->unique()->count() }}</strong><span>{{ __('ui.cities_count') }}</span></div></div>
+        <div class="hubs-hero-stats"><div><strong><x-count-up :value="$hubs->count()" /></strong><span>{{ __('ui.active_centers') }}</span></div><div><strong><x-count-up :value="$mapHubs->count()" /></strong><span>{{ __('ui.verified_centers') }}</span></div><div><strong><x-count-up :value="$hubs->pluck('city')->filter()->unique()->count()" /></strong><span>{{ __('ui.cities_count') }}</span></div></div>
     </header>
 
     <div class="locations-filter-toolbar mt-7">

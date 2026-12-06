@@ -168,7 +168,7 @@ class AdminApiTest extends TestCase
             'detected_condition' => 'working',
             'confidence' => 96.5,
             'recommendation' => 'review',
-            'model' => 'ollama-test-model',
+            'model' => 'huggingface-test-model',
             'raw_response' => ['private_provider_payload' => 'not required in the admin list'],
         ]);
 
@@ -176,7 +176,7 @@ class AdminApiTest extends TestCase
             ->getJson('/api/admin/inspections')
             ->assertOk()
             ->assertJsonPath('data.0.ai_analysis.detected_item', 'Phone')
-            ->assertJsonPath('data.0.ai_analysis.model', 'ollama-test-model');
+            ->assertJsonPath('data.0.ai_analysis.model', 'huggingface-test-model');
 
         $this->getJson("/api/admin/inspections/{$submission->id}")
             ->assertOk()

@@ -18,6 +18,7 @@ class AdminUserController extends AdminApiController
         ]);
 
         $users = User::query()
+            ->with('profile:user_id,profile_image')
             ->when($term, function ($query, string $term): void {
                 $query->where(function ($query) use ($term): void {
                     $query->where('name', 'like', "%{$term}%")
@@ -99,6 +100,7 @@ class AdminUserController extends AdminApiController
             'email' => $user->email,
             'role' => $user->role,
             'is_active' => $user->is_active,
+            'avatar_url' => $user->profile?->profile_image_url,
             'is_demo' => $user->is_demo,
             'created_at' => $user->created_at?->toIso8601String(),
         ];

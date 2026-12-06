@@ -10,7 +10,7 @@
             <p>{{ __('ui.community_ratings_intro') }}</p>
         </div>
         <a class="reviews-inbox-link" href="{{ $canInteract ? route('user.conversations') : route('login') }}"><span class="material-symbols-outlined" aria-hidden="true">chat</span>{{ __('ui.messages') }}@if($canInteract)<span>{{ $conversations->count() }}</span>@endif</a>
-        <div class="reviews-hero-count"><strong>{{ $posts->total() }}</strong><span>{{ __('ui.service_reviews') }}</span></div>
+        <div class="reviews-hero-count"><strong><x-count-up :value="$posts->total()" /></strong><span>{{ __('ui.service_reviews') }}</span></div>
     </header>
 
     @if(session('status'))<div role="status" class="reviews-flash">{{ session('status') }}</div>@endif
@@ -39,7 +39,7 @@
                 @php($friendship = $friendshipStatuses->get($post->user_id))
                 <article class="review-tile" id="post-{{ $post->id }}">
                             <a class="review-tile-product" href="{{ $post->product ? route('marketplace.product',$post->product) : route('community.member',$post->user) }}">
-                        @if($post->image_path)<img src="{{ filter_var($post->image_path, FILTER_VALIDATE_URL) ? $post->image_path : (str_starts_with($post->image_path, 'images/') ? asset($post->image_path) : asset('storage/'.$post->image_path)) }}" alt="{{ $post->localized_body }}" loading="lazy" decoding="async">@elseif($post->product?->primaryImage)<img src="{{ $post->product->primaryImage->url }}" alt="{{ $post->product->localized_name }}" loading="lazy" decoding="async">@else<div class="review-product-placeholder"><span class="material-symbols-outlined" aria-hidden="true">devices</span></div>@endif
+                        @if($post->image_path)<img src="{{ filter_var($post->image_path, FILTER_VALIDATE_URL) ? $post->image_path : (str_starts_with($post->image_path, 'images/') ? asset($post->image_path) : asset('storage/'.$post->image_path)) }}" alt="{{ $post->localized_body }}" decoding="async">@elseif($post->product?->primaryImage)<img src="{{ $post->product->primaryImage->url }}" alt="{{ $post->product->localized_name }}" decoding="async">@else<div class="review-product-placeholder"><span class="material-symbols-outlined" aria-hidden="true">devices</span></div>@endif
                         <span class="review-product-label"><small>{{ $post->product?->category?->localized_name ?? __('ui.marketplace') }}</small><strong>{{ $post->product?->localized_name ?? __('ui.community') }}</strong></span>
                         <span class="review-product-arrow material-symbols-outlined" aria-hidden="true">arrow_outward</span>
                     </a>

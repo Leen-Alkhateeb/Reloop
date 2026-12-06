@@ -2,10 +2,19 @@
 
 return [
     'ai' => [
-        'provider' => env('AI_PROVIDER', 'ollama'),
-        'api_key' => env('AI_API_KEY'),
-        'model' => env('AI_MODEL', 'qwen3-vl:2b'),
-        'endpoint' => env('AI_ENDPOINT', 'http://127.0.0.1:11434'),
+        'provider' => env('AI_PROVIDER', 'gemini'),
+        'enabled' => env('AI_ENABLED', true),
+    ],
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'timeout' => env('GEMINI_TIMEOUT', 60),
+    ],
+    'huggingface' => [
+        'token' => env('HF_TOKEN'),
+        'model' => env('HF_MODEL', 'Qwen/Qwen2.5-VL-7B-Instruct'),
+        'endpoint' => env('HF_ENDPOINT', 'https://router.huggingface.co/v1/chat/completions'),
+        'timeout' => env('HF_TIMEOUT', 60),
     ],
     'payment' => [
         'provider' => env('PAYMENT_PROVIDER'),

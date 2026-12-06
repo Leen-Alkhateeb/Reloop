@@ -2,7 +2,8 @@
 @section('title', __('ui.marketplace'))
 @section('content')
 <section class="marketplace-page mx-auto max-w-7xl px-4 py-8 lg:px-6 lg:py-12">
-    <div class="marketplace-hero">
+    <x-page-hero class="marketplace-hero">
+        <x-orbit-rings />
         <div class="marketplace-hero-copy">
             <h1>{{ __('ui.marketplace') }}</h1>
             <p class="marketplace-hero-intro">{{ __('ui.marketplace_intro') }}</p>
@@ -13,12 +14,12 @@
         <div class="marketplace-hero-art" aria-hidden="true">
             <div class="marketplace-art-orbit orbit-one"></div>
             <div class="marketplace-art-orbit orbit-two"></div>
-            <span class="material-symbols-outlined art-device art-phone">smartphone</span>
-            <span class="material-symbols-outlined art-device art-laptop">laptop_mac</span>
-            <span class="material-symbols-outlined art-cycle">cycle</span>
+            <x-floating-card icon="smartphone" class="art-device art-phone" />
+            <x-floating-card icon="laptop_mac" class="art-device art-laptop" />
+            <x-floating-card icon="recycling" class="art-cycle" />
             <span class="marketplace-art-dot dot-one"></span><span class="marketplace-art-dot dot-two"></span>
         </div>
-    </div>
+    </x-page-hero>
 
     <div class="marketplace-toolbar" id="marketplace-listings">
         @auth
@@ -62,12 +63,12 @@
     @elseif($products->isNotEmpty())
         <div class="marketplace-product-grid" data-lazy-list="marketplace" aria-busy="false">
             @foreach($products as $product)
-                <article class="marketplace-product-card">
+                <x-reveal-on-scroll as="article" class="marketplace-product-card">
                     <div class="marketplace-image-shell" data-marketplace-image data-error-label="{{ __('ui.image_unavailable') }}">
                         @if($product->primaryImage)
                             <a class="marketplace-image-link" href="{{ route('marketplace.product', $product) }}" aria-label="{{ $product->localized_name }}">
                                 <span class="marketplace-image-skeleton" aria-hidden="true"></span>
-                                <img src="{{ $product->primaryImage->url }}" data-original-src="{{ $product->primaryImage->url }}" alt="{{ $product->localized_name }}" class="marketplace-product-photo" loading="lazy" decoding="async">
+                                <img src="{{ $product->primaryImage->url }}" data-original-src="{{ $product->primaryImage->url }}" alt="{{ $product->localized_name }}" class="marketplace-product-photo" decoding="async">
                                 <span class="marketplace-image-error" hidden><span class="material-symbols-outlined" aria-hidden="true">broken_image</span><span>{{ __('ui.image_unavailable') }}</span></span>
                             </a>
                             <button type="button" class="marketplace-image-retry" data-image-retry hidden>{{ __('ui.retry_image') }}</button>
@@ -91,7 +92,7 @@
                         </div>
                     </div>
                     <a href="{{ route('marketplace.product', $product) }}" class="marketplace-card-arrow" aria-label="{{ $product->localized_name }}"><span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a>
-                </article>
+                </x-reveal-on-scroll>
             @endforeach
         </div>
         <div class="mt-7" data-lazy-pagination="marketplace">{{ $products->links() }}</div>

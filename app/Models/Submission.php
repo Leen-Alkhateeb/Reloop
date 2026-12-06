@@ -13,11 +13,12 @@ class Submission extends Model
     protected $fillable = [
         'user_id', 'category_id', 'collection_point_id', 'reviewed_by',
         'title', 'description', 'condition', 'status', 'points_awarded', 'ai_error',
-        'rejection_reason', 'reviewed_at', 'received_at','device_type','brand','model','specifications','estimated_value','inspection_time',
+        'rejection_reason', 'reviewed_at', 'dropoff_deadline', 'received_at','device_type','brand','model','specifications','estimated_value','inspection_time',
     ];
 
     protected $casts = [
         'reviewed_at' => 'datetime',
+        'dropoff_deadline' => 'datetime',
         'received_at' => 'datetime',
         'inspection_time' => 'datetime',
         'estimated_value' => 'decimal:2',
@@ -71,6 +72,11 @@ class Submission extends Model
     public function pointTransactions(): MorphMany
     {
         return $this->morphMany(PointTransaction::class, 'reference');
+    }
+
+    public function discountOrder(): HasOne
+    {
+        return $this->hasOne(Order::class, 'discount_submission_id');
     }
 
     public function scopeStatus($query, string $status)

@@ -4,6 +4,7 @@
 @php($current = (int) ($profile?->points_balance ?? 0))
 @php($cycle = $current % 100)
 @php($toNext = 100 - $cycle)
+@php($availableDeviceDiscounts = $profile?->availableDeviceDiscountCount() ?? 0)
 <section class="eco-page mx-auto max-w-7xl px-4 py-8 lg:px-6 lg:py-12">
     <header class="eco-page-heading"><div><span class="eco-eyebrow"><span class="material-symbols-outlined" aria-hidden="true">eco</span>{{ __('ui.eco_wallet') }}</span><h1>{{ __('ui.eco_wallet_title') }}</h1><p>{{ __('ui.wallet_activity') }}</p></div><span class="eco-heading-mark material-symbols-outlined" aria-hidden="true">account_balance_wallet</span></header>
     @if(session('status'))<p class="eco-status" role="status">{{ session('status') }}</p>@endif
@@ -15,6 +16,8 @@
         <div class="eco-progress-copy"><span class="material-symbols-outlined" aria-hidden="true">trending_up</span><p>{{ __('ui.reward_cycle_progress') }}</p></div>
         <span class="eco-balance-watermark material-symbols-outlined" aria-hidden="true">eco</span>
     </section>
+
+    @if($availableDeviceDiscounts > 0)<p class="mt-5 rounded-2xl border border-lime-300 bg-lime-50 p-4 text-sm font-semibold text-lime-950" role="status">{{ __('ui.device_discount_available', ['count' => $availableDeviceDiscounts]) }}</p>@endif
 
     <div class="eco-section-heading"><div><span class="eco-eyebrow">{{ __('ui.eco_wallet') }}</span><h2>{{ __('ui.available_rewards') }}</h2></div><a href="{{ route('rewards') }}">{{ __('ui.available_rewards') }}<span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a></div>
     @if($rewards->count())

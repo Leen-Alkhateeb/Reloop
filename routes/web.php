@@ -150,7 +150,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     |----------------------------------------------------------------------
     */
     Route::middleware('role:technician,admin')->prefix('technician')->name('technician.')->group(function () {
-        Route::get('/dashboard', fn () => 'Technician dashboard')->name('dashboard');
+        Route::get('/dashboard', fn () => view('pages.technician-dashboard'))->name('dashboard');
 
         // Next: inspections, products
     });

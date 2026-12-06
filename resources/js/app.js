@@ -1,11 +1,24 @@
 import './bootstrap';
+import './features/navigation-prefetch';
+
+let profilePreviewUrl = null;
+document.querySelector('[data-profile-photo-input]')?.addEventListener('change', (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (profilePreviewUrl) URL.revokeObjectURL(profilePreviewUrl);
+    profilePreviewUrl = URL.createObjectURL(file);
+    document.querySelectorAll('[data-profile-avatar-image]').forEach((image) => {
+        image.src = profilePreviewUrl;
+        image.classList.remove('hidden');
+    });
+    document.querySelectorAll('[data-profile-avatar-initial]').forEach((initial) => initial.classList.add('hidden'));
+});
 
 // Keep the shared entry light. Feature code is downloaded only on pages that
 // render its controls, so a marketplace visitor does not also pay for maps,
 // admin tools, and community interactions.
-import('./features/navigation-motion');
-import('./features/infinite-scroll');
-import('./features/lazy-media');
+import('./features/page-delight');
 
 if (document.querySelector('[data-welcome-toast]')) {
     import('./features/welcome-toast');
@@ -28,7 +41,6 @@ if (document.querySelector('[data-marketplace-image]')) {
 }
 
 if (document.body.classList.contains('admin-area')) {
-    import('./features/admin-prefetch');
     import('./features/admin-dashboard');
 }
 
