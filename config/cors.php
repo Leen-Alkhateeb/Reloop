@@ -1,6 +1,6 @@
 <?php
 
-$origins = array_filter(array_map('trim', explode(',', (string) env('CHAT_ALLOWED_ORIGINS', env('APP_URL', 'http://localhost')))));
+$origins = array_filter(array_map('trim', explode(',', (string) env('APP_URL', 'http://localhost'))));
 
 return [
     'paths' => ['api/*'],

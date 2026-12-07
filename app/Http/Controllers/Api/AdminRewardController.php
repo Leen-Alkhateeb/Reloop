@@ -90,6 +90,8 @@ class AdminRewardController extends AdminApiController
             'description' => ['sometimes', 'nullable', 'string', 'max:4000'],
             'description_ar' => ['sometimes', 'nullable', 'string', 'max:4000'],
             'points_cost' => [$reward ? 'sometimes' : 'required', 'integer', 'min:1', 'max:10000000'],
+            'benefit_type' => ['sometimes', 'string', 'in:standard,device_discount,repair_discount,membership_bronze,membership_silver,membership_gold'],
+            'discount_percent' => ['sometimes', 'nullable', 'integer', 'between:1,100'],
             'stock' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:10000000'],
             'is_active' => ['sometimes', 'boolean'],
         ];
@@ -106,6 +108,8 @@ class AdminRewardController extends AdminApiController
             'description_ar' => $reward->description_ar,
             'localized_description' => $reward->localized_description,
             'points_cost' => $reward->points_cost,
+            'benefit_type' => $reward->benefit_type,
+            'discount_percent' => $reward->discount_percent,
             'stock' => $reward->stock,
             'is_active' => $reward->is_active,
             'created_at' => $reward->created_at?->toIso8601String(),

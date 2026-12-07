@@ -79,6 +79,14 @@ class Submission extends Model
         return $this->hasOne(Order::class, 'discount_submission_id');
     }
 
+    public function canBeDeletedByOwner(): bool
+    {
+        return in_array($this->status, ['pending_ai', 'pending_admin'], true)
+            && $this->reviewed_by === null
+            && $this->reviewed_at === null
+            && (int) $this->points_awarded === 0;
+    }
+
     public function scopeStatus($query, string $status)
     {
         return $query->where('status', $status);

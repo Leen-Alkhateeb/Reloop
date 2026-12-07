@@ -24,10 +24,34 @@ class SeedAndGuestAccessTest extends TestCase
         }
     }
 
+    public function test_home_impact_copy_is_localized(): void
+    {
+        $this->withSession(['locale'=>'ar'])->get('/')
+            ->assertSuccessful()
+            ->assertSee('خطوات بسيطة، وأثر أخف.')
+            ->assertDontSee('Small handoffs');
+
+        $this->withSession(['locale'=>'en'])->get('/')
+            ->assertSuccessful()
+            ->assertSee('Small handoffs. A lighter footprint.');
+    }
+
+    public function test_marketplace_contact_button_opens_a_gmail_composer(): void
+    {
+        $this->get(route('marketplace'))
+            ->assertSuccessful()
+            ->assertSee('marketplace-sell-email inline-flex', false)
+            ->assertSee(
+                'https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=support%40reloop.jo&amp;su=Device%20sale%20inquiry',
+                false
+            );
+    }
+
     public function test_account_actions_redirect_guests_to_login(): void
     {
         $this->post('/user/inspections')->assertRedirect('/login');
-        $this->post('/user/products')->assertRedirect('/login');
+        $this->get('/user/products/create')->assertNotFound();
+        $this->post('/user/products')->assertNotFound();
         $this->post('/user/friends',['recipient_id'=>999])->assertRedirect('/login');
     }
 
@@ -36,7 +60,7 @@ class SeedAndGuestAccessTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->assertGreaterThanOrEqual(13,Category::count());
         $this->assertGreaterThanOrEqual(4,CollectionPoint::count());
-        $this->assertGreaterThanOrEqual(4,Reward::count());
+        $this->assertGreaterThanOrEqual(6,Reward::active()->count());
         $this->assertGreaterThanOrEqual(13,Product::count());
 
         $this->assertDatabaseHas('users',['email'=>'admin@example.com','role'=>'admin']);
@@ -83,13 +107,28 @@ class SeedAndGuestAccessTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         app()->setLocale('ar');
 
-        $product = Product::where('slug', 'demo-phone')->firstOrFail();
-        $reward = Reward::where('name', 'Eco Gift Card')->firstOrFail();
+        $product = Product::where('slug', 'phone')->firstOrFail();
+        $reward = Reward::where('name', '5% Device Purchase Discount')->firstOrFail();
+        $repairReward = Reward::where('name', '5% Phone Repair Discount')->firstOrFail();
+        $highValueReward = Reward::where('name', '10% Device Purchase Discount')->firstOrFail();
+        $bronzeReward = Reward::where('name', 'Bronze Membership')->firstOrFail();
+        $silverReward = Reward::where('name', 'Silver Membership')->firstOrFail();
+        $goldReward = Reward::where('name', 'Gold Membership')->firstOrFail();
 
         $this->assertSame('هاتف ذكي مُجدّد', $product->localized_name);
         $this->assertStringContainsString('إعلان تجريبي', $product->localized_description);
-        $this->assertSame('بطاقة هدايا صديقة للبيئة', $reward->localized_name);
-        $this->assertStringContainsString('بطاقة رقمية', $reward->localized_description);
+        $this->assertSame('خصم 5٪ على شراء جهاز', $reward->localized_name);
+        $this->assertSame(1200, $reward->points_cost);
+        $this->assertSame('خصم 5٪ على صيانة الهاتف', $repairReward->localized_name);
+        $this->assertSame(900, $repairReward->points_cost);
+        $this->assertSame('خصم 10٪ على شراء جهاز', $highValueReward->localized_name);
+        $this->assertSame(3000, $highValueReward->points_cost);
+        $this->assertSame('العضوية البرونزية', $bronzeReward->localized_name);
+        $this->assertSame(100, $bronzeReward->points_cost);
+        $this->assertSame('العضوية الفضية', $silverReward->localized_name);
+        $this->assertSame(200, $silverReward->points_cost);
+        $this->assertSame('العضوية الذهبية', $goldReward->localized_name);
+        $this->assertSame(300, $goldReward->points_cost);
     }
 
     public function test_home_discussion_link_opens_the_post_and_comment_authors(): void

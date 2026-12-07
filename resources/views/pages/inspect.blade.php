@@ -38,7 +38,7 @@
       @endunless
       <form id="inspection-form" method="POST" action="{{ route('user.inspections.store') }}" enctype="multipart/form-data" class="grid items-start gap-5 lg:grid-cols-[1.15fr_.85fr]">
         @csrf
-        <div class="ai-studio-motion overflow-hidden rounded-[1.75rem] border border-zinc-200 bg-white shadow-sm">
+        <div class="ai-studio-motion ai-photo-panel overflow-hidden rounded-[1.75rem] border border-zinc-200 bg-white shadow-sm">
           <div class="border-b border-zinc-100 px-5 py-5 sm:px-7">
             <div class="flex items-center justify-between gap-3">
               <div><p class="ai-accent text-xs font-bold uppercase tracking-[.16em]">{{ __('ui.ai_step_photos') }}</p><h2 class="mt-1 text-2xl font-bold text-gray-900">{{ __('ui.ai_upload_title') }}</h2></div>
@@ -161,13 +161,18 @@
       @if($history->count())
         <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-lazy-list="inspection-history" aria-busy="false">
           @foreach($history as $item)
-            <a href="{{ route('user.inspections.show',$item) }}" class="ai-studio-motion group rounded-2xl border border-zinc-200 bg-white p-5 transition hover:-translate-y-1 hover:border-lime-400 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-lime-200">
-              <div class="flex items-start justify-between gap-3"><span class="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700">{{ __('ui.inspection_status_'.$item->status) }}</span><span class="material-symbols-outlined text-zinc-400 transition group-hover:text-lime-700">arrow_outward</span></div>
-              <h3 class="mt-4 font-bold text-gray-900">{{ $item->title }}</h3>
-              <p class="mt-1 text-sm text-zinc-500">{{ $item->device_type ?: __('ui.pending_review') }} · {{ $item->created_at->diffForHumans() }}</p>
-              @if($item->status === 'approved' && $item->dropoff_deadline)<p class="mt-3 rounded-xl bg-lime-50 px-3 py-2 text-xs font-semibold text-[#1b3326]">{{ __('ui.inspection_dropoff_deadline') }}: {{ $item->dropoff_deadline->locale(app()->getLocale())->translatedFormat('j M Y · H:i') }}</p>@endif
-              <p class="mt-3 text-xs font-semibold text-lime-800">{{ __('ui.inspection_open_details') }} <span aria-hidden="true">→</span></p>
-            </a>
+            <article class="ai-studio-motion rounded-2xl border border-zinc-200 bg-white p-5 transition hover:border-lime-400 hover:shadow-lg">
+              <a href="{{ route('user.inspections.show',$item) }}" class="group block rounded-lg focus:outline-none focus:ring-4 focus:ring-lime-200">
+                <div class="flex items-start justify-between gap-3"><span class="rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700">{{ __('ui.inspection_status_'.$item->status) }}</span><span class="material-symbols-outlined text-zinc-400 transition group-hover:text-lime-700">arrow_outward</span></div>
+                <h3 class="mt-4 font-bold text-gray-900">{{ $item->title }}</h3>
+                <p class="mt-1 text-sm text-zinc-500">{{ $item->device_type ?: __('ui.pending_review') }} · {{ $item->created_at->diffForHumans() }}</p>
+                @if($item->status === 'approved' && $item->dropoff_deadline)<p class="mt-3 rounded-xl bg-lime-50 px-3 py-2 text-xs font-semibold text-[#1b3326]">{{ __('ui.inspection_dropoff_deadline') }}: {{ $item->dropoff_deadline->locale(app()->getLocale())->translatedFormat('j M Y · H:i') }}</p>@endif
+                <p class="mt-3 text-xs font-semibold text-lime-800">{{ __('ui.inspection_open_details') }} <span aria-hidden="true">→</span></p>
+              </a>
+              @if($item->canBeDeletedByOwner())
+                <div class="mt-4 flex justify-end"><button type="button" data-inspection-delete-open data-action="{{ route('user.inspections.destroy',$item) }}" class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-bold text-red-700 transition hover:border-red-300 hover:bg-red-50"><span class="material-symbols-outlined text-lg" aria-hidden="true">delete</span>{{ __('ui.inspection_delete') }}</button></div>
+              @endif
+            </article>
           @endforeach
         </div>
         <div class="mt-5" data-lazy-pagination="inspection-history">{{ $history->links() }}</div>
@@ -182,6 +187,7 @@
 </section>
 
 @if(auth()->check() && auth()->user()->role==='user')
+@include('components.inspection-delete-confirmation')
 @push('scripts')
 <script>
 (() => {

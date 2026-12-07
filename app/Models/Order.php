@@ -12,12 +12,13 @@ class Order extends Model
     use HasFactory;
     protected $fillable = [
         'order_number', 'user_id', 'product_id', 'quantity', 'unit_price',
-        'seller_id','discount_percent','discount_submission_id','points_used','total','status','shipping_address','payment_provider','payment_reference',
+        'seller_id','discount_percent','discount_submission_id','reward_discount_transaction_id','points_used','total','status','shipping_address','governorate','buyer_phone','approved_at','payment_provider','payment_reference',
     ];
 
     protected $casts = [
         'unit_price' => 'decimal:2',
         'total' => 'decimal:2',
+        'approved_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -43,5 +44,10 @@ class Order extends Model
     public function discountSubmission(): BelongsTo
     {
         return $this->belongsTo(Submission::class, 'discount_submission_id');
+    }
+
+    public function rewardDiscountTransaction(): BelongsTo
+    {
+        return $this->belongsTo(PointTransaction::class, 'reward_discount_transaction_id');
     }
 }

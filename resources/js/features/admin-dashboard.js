@@ -72,6 +72,12 @@ if (root && configElement) {
         target.setAttribute('role', isError ? 'alert' : 'status');
     };
 
+    const showOrderToast = (text) => {
+        window.dispatchEvent(new CustomEvent('reloop:admin-toast', {
+            detail: { text },
+        }));
+    };
+
     const confirmAdminDelete = (onConfirm) => {
         let dialog = document.querySelector('[data-admin-delete-confirm]');
         if (!dialog) {
@@ -372,7 +378,7 @@ if (root && configElement) {
     )).join('');
 
     const renderHubs = (items) => items.map((item) => card(
-        `<div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="text-lg font-bold">${escapeHtml(item.name)}</h2><p class="mt-1 text-sm text-zinc-600">${escapeHtml(item.address)}, ${escapeHtml(item.city)}</p></div><div class="flex flex-wrap justify-end gap-1"><span class="rounded-full bg-zinc-100 px-2 py-1 text-xs font-semibold">${escapeHtml(item.is_active ? labels.active : labels.inactive)}</span>${item.is_verified ? `<span class="rounded-full bg-lime-100 px-2 py-1 text-xs font-semibold">${escapeHtml(labels.verified_hub)}</span>` : ''}</div></div><p class="mt-4 text-sm text-zinc-600">${escapeHtml(labels.opening_hours)}: ${escapeHtml(item.working_hours || '—')}</p><p class="mt-1 text-xs text-zinc-500">${escapeHtml(labels.latitude)}: ${escapeHtml(item.latitude || '—')} · ${escapeHtml(labels.longitude)}: ${escapeHtml(item.longitude || '—')}</p><div class="mt-4 flex gap-2">${actionButton('edit', item.id, labels.edit)}${actionButton('delete', item.id, labels.delete, 'text-red-700')}</div>`
+        `<div class="flex items-start justify-between gap-3"><div class="min-w-0"><h2 class="text-lg font-bold">${escapeHtml(item.name)}</h2><p class="mt-1 text-sm text-zinc-600">${escapeHtml(item.address)}, ${escapeHtml(item.city)}</p></div><div class="flex flex-wrap justify-end gap-1"><span class="rounded-full bg-zinc-100 px-2 py-1 text-xs font-semibold">${escapeHtml(item.is_active ? labels.active : labels.inactive)}</span>${item.is_verified ? `<span class="rounded-full bg-lime-100 px-2 py-1 text-xs font-semibold">${escapeHtml(labels.verified_hub)}</span>` : ''}</div></div><p class="mt-4 text-sm text-zinc-600">${escapeHtml(labels.opening_hours)}: ${escapeHtml(item.working_hours || '—')}</p><div class="mt-4 flex gap-2">${actionButton('edit', item.id, labels.edit)}${actionButton('delete', item.id, labels.delete, 'text-red-700')}</div>`
     )).join('');
 
     const renderRewards = (items) => items.map((item) => card(
@@ -412,7 +418,6 @@ if (root && configElement) {
                     <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                         <h2 class="max-w-full truncate text-base font-bold text-[#1b3326] sm:text-lg">${escapeHtml(item.title)}</h2>
                         <span class="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold">${escapeHtml(localizedStatus(item.status))}</span>
-                        <span class="text-xs font-semibold text-zinc-400">#${item.id}</span>
                     </div>
                     <div class="mt-1.5 flex min-w-0 items-center gap-2">
                         <span class="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-[#1b3326] text-xs font-bold text-lime-300">${item.user?.avatar_url ? `<img src="${escapeHtml(item.user.avatar_url)}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">` : escapeHtml(String(item.user?.name || '?').slice(0, 1).toUpperCase())}</span>
@@ -433,17 +438,96 @@ if (root && configElement) {
         `<div class="flex items-start justify-between gap-3"><div class="flex min-w-0 items-center gap-3"><span class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-gray-900 text-sm font-bold text-lime-300">${item.avatar_url ? `<img src="${escapeHtml(item.avatar_url)}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">` : escapeHtml(String(item.name || '?').slice(0, 1).toUpperCase())}</span><div class="min-w-0"><h2 class="truncate text-lg font-bold">${escapeHtml(item.name)}</h2><p class="truncate text-sm text-zinc-600">${escapeHtml(item.email)}</p></div></div><span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${item.is_active ? 'bg-lime-100 text-lime-900' : 'bg-zinc-100 text-zinc-600'}">${escapeHtml(item.is_active ? labels.active : labels.inactive)}</span></div><div class="mt-4 flex flex-wrap items-end gap-2"><label class="text-sm font-semibold">${escapeHtml(labels.role)}<select class="mt-1 block rounded-lg border-zinc-300" data-user-role="${item.id}">${Object.entries(labels.roles).map(([value, name]) => `<option value="${value}" ${item.role === value ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}</select></label><button type="button" class="rounded-lg border px-3 py-2 text-sm font-semibold" data-user-save-role="${item.id}">${escapeHtml(labels.save)}</button><button type="button" class="rounded-lg border px-3 py-2 text-sm font-semibold" data-user-toggle-active="${item.id}">${escapeHtml(item.is_active ? labels.deactivate : labels.activate)}</button></div>`
     )).join('');
 
-    const renderOrders = (items) => items.map((item) => card(
-        `<div class="flex items-start justify-between gap-3"><div><h2 class="text-lg font-bold">${escapeHtml(item.order_number)}</h2><p class="mt-1 text-sm text-zinc-600">${escapeHtml(item.product || '—')}</p></div><span class="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold">${escapeHtml(localizedStatus(item.status))}</span></div><dl class="mt-4 grid grid-cols-2 gap-3 text-sm"><div><dt class="text-zinc-500">${escapeHtml(labels.buyer)}</dt><dd class="font-medium">${escapeHtml(item.buyer || '—')}</dd></div><div><dt class="text-zinc-500">${escapeHtml(labels.seller)}</dt><dd class="font-medium">${escapeHtml(item.seller || '—')}</dd></div><div><dt class="text-zinc-500">${escapeHtml(labels.total)}</dt><dd class="font-semibold">${formatMoney(item.total)} JOD</dd></div><div><dt class="text-zinc-500">${escapeHtml(labels.quantity)}</dt><dd>${item.quantity}</dd></div></dl>`
-    )).join('');
+    const renderOrders = (items) => items.map((item) => {
+        const status = item.status === 'pending' && item.approved_at ? labels.order_approved : localizedStatus(item.status);
+        const statusClass = item.status === 'pending' && item.approved_at ? 'is-approved' : `is-${item.status || 'pending'}`;
+        const buyerPhone = item.buyer_phone
+            ? `<a href="tel:${encodeURIComponent(item.buyer_phone)}" class="admin-order-contact-link">${escapeHtml(item.buyer_phone)}</a>`
+            : '—';
+        const buyerEmail = item.buyer_email
+            ? `<a href="mailto:${encodeURIComponent(item.buyer_email)}" dir="ltr" class="admin-order-contact-link admin-order-contact-link--email"><span class="material-symbols-outlined" aria-hidden="true">mail</span><span>${escapeHtml(item.buyer_email)}</span></a>`
+            : '—';
+        const buyerName = item.buyer || '—';
+        const buyerInitial = escapeHtml(String(buyerName).trim().slice(0, 1).toUpperCase() || '?');
+        const approvalAction = item.status === 'pending' && !item.approved_at
+            ? `<button type="button" data-order-approve="${item.id}" class="admin-order-approve"><span class="material-symbols-outlined" aria-hidden="true">verified</span>${escapeHtml(labels.approve_order)}</button>`
+            : '';
+        const reviewAction = item.is_read
+            ? `<button type="button" data-order-unread="${item.id}" aria-label="${escapeHtml(labels.mark_order_unread)}" class="admin-order-reviewed"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>${escapeHtml(labels.order_reviewed)}</button>`
+            : `<button type="button" data-order-reviewed="${item.id}" class="admin-order-review"><span class="material-symbols-outlined" aria-hidden="true">mark_email_read</span>${escapeHtml(labels.mark_order_reviewed)}</button>`;
+        const noteAction = `<button type="button" data-order-note="${item.id}" data-order-note-number="${escapeHtml(item.order_number)}" class="admin-order-note"><span class="material-symbols-outlined" aria-hidden="true">chat</span>${escapeHtml(labels.send_order_note)}</button>`;
+
+        return `<article class="admin-order-card${item.is_read ? ' is-reviewed' : ''}">
+            <header class="admin-order-card__header">
+                <span class="admin-order-card__mark material-symbols-outlined" aria-hidden="true">receipt_long</span>
+                <div class="admin-order-card__identity">
+                    <span class="admin-order-card__eyebrow">${escapeHtml(labels.order)}</span>
+                    <h2>${escapeHtml(item.order_number)}</h2>
+                    <p>${escapeHtml(item.product || '—')}</p>
+                </div>
+                <span class="admin-order-status ${statusClass}">${escapeHtml(status)}</span>
+            </header>
+            <div class="admin-order-card__body">
+                <section class="admin-order-card__section">
+                    <h3><span class="material-symbols-outlined" aria-hidden="true">person</span>${escapeHtml(labels.buyer)}</h3>
+                    <div class="admin-order-card__buyer">
+                        <span class="admin-order-card__avatar" aria-hidden="true">${buyerInitial}</span>
+                        <strong>${escapeHtml(buyerName)}</strong>
+                    </div>
+                    <dl class="admin-order-card__fields">
+                        <div class="admin-order-card__field">
+                            <dt>${escapeHtml(labels.buyer_phone)}</dt>
+                            <dd>${buyerPhone}</dd>
+                        </div>
+                        <div class="admin-order-card__field admin-order-card__field--wide">
+                            <dt>${escapeHtml(labels.buyer_email)}</dt>
+                            <dd>${buyerEmail}</dd>
+                        </div>
+                    </dl>
+                </section>
+                <section class="admin-order-card__section">
+                    <h3><span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>${escapeHtml(labels.order_details)}</h3>
+                    <dl class="admin-order-card__fields">
+                        <div class="admin-order-card__field">
+                            <dt>${escapeHtml(labels.seller)}</dt>
+                            <dd>${escapeHtml(item.seller || '—')}</dd>
+                        </div>
+                        <div class="admin-order-card__field">
+                            <dt>${escapeHtml(labels.total)}</dt>
+                            <dd class="admin-order-card__total">${formatMoney(item.total)} JOD</dd>
+                        </div>
+                        <div class="admin-order-card__field admin-order-card__field--wide">
+                            <dt>${escapeHtml(labels.governorate)}</dt>
+                            <dd>${escapeHtml(item.governorate || '—')}</dd>
+                        </div>
+                        <div class="admin-order-card__field admin-order-card__field--wide">
+                            <dt>${escapeHtml(labels.shipping_address)}</dt>
+                            <dd>${escapeHtml(item.shipping_address || '—')}</dd>
+                        </div>
+                        <div class="admin-order-card__field">
+                            <dt>${escapeHtml(labels.quantity)}</dt>
+                            <dd>${escapeHtml(item.quantity)}</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+            <footer class="admin-order-card__footer">${reviewAction}${noteAction}${approvalAction}</footer>
+        </article>`;
+    }).join('');
 
     const renderSales = (items) => items.map((item) => card(
         `<div class="flex flex-wrap items-start justify-between gap-3"><div><h3 class="text-lg font-bold">${escapeHtml(item.order_number)}</h3><p class="mt-1 text-sm text-zinc-600">${escapeHtml(labels.seller)}: ${escapeHtml(item.seller || '—')} · ${escapeHtml(formatDate(item.completed_at))}</p></div><button type="button" class="rounded-lg border px-3 py-2 text-sm font-semibold" data-sale-adjust="${item.id}">${escapeHtml(labels.record_adjustment)}</button></div><dl class="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3"><div><dt class="text-zinc-500">${escapeHtml(labels.sale)}</dt><dd class="font-semibold">${formatMoney(item.adjusted_sale_amount)} JOD ${item.adjustments.length ? `<span class="text-xs text-zinc-500">(${formatMoney(item.sale_amount)} ${escapeHtml(labels.original)})</span>` : ''}</dd></div><div><dt class="text-zinc-500">${escapeHtml(labels.commission)}</dt><dd class="font-semibold">${formatMoney(item.adjusted_commission_amount)} JOD</dd></div><div><dt class="text-zinc-500">${escapeHtml(labels.seller_net)}</dt><dd class="font-semibold">${formatMoney(item.adjusted_seller_net_amount)} JOD</dd></div></dl>${item.adjustments.length ? `<div class="mt-4 border-t border-zinc-100 pt-3"><h4 class="text-sm font-bold">${escapeHtml(labels.adjustment_history)}</h4><ul class="mt-2 space-y-2 text-xs text-zinc-600">${item.adjustments.map((adjustment) => `<li>${escapeHtml(adjustment.reason)} · ${escapeHtml(adjustment.created_at ? formatDate(adjustment.created_at) : '—')} · ${escapeHtml(labels.sale)} ${formatMoney(adjustment.sale_delta)} / ${escapeHtml(labels.commission)} ${formatMoney(adjustment.commission_delta)}</li>`).join('')}</ul></div>` : ''}`
     )).join('');
 
-    const renderReports = (items) => items.map((item) => card(
-        `<div class="flex flex-wrap items-start justify-between gap-3"><div class="min-w-0"><p class="text-sm font-bold">${escapeHtml(item.reporter || '—')} · ${escapeHtml(item.reportable_type)} #${item.reportable_id}</p><p class="mt-2 break-words text-sm text-zinc-700">${escapeHtml(item.reason)}</p><p class="mt-2 text-xs text-zinc-500">${escapeHtml(formatDate(item.created_at))}</p></div><span class="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold">${escapeHtml(localizedStatus(item.status))}</span></div><form class="mt-4 flex flex-wrap items-end gap-2" data-report-id="${item.id}"><label class="text-sm font-semibold">${escapeHtml(labels.status)}<select name="status" class="mt-1 block rounded-lg border-zinc-300">${['open', 'resolved', 'dismissed'].map((value) => `<option value="${value}" ${item.status === value ? 'selected' : ''}>${escapeHtml(localizedStatus(value))}</option>`).join('')}</select></label><button class="rounded-lg bg-gray-900 px-3 py-2 text-sm font-semibold text-white">${escapeHtml(labels.save)}</button></form>`
-    )).join('');
+    const renderReports = (items) => items.map((item) => {
+        const reporter = item.reporter_email
+            ? `${escapeHtml(item.reporter || '—')} · <a href="mailto:${encodeURIComponent(item.reporter_email)}" class="font-medium text-lime-800 underline">${escapeHtml(item.reporter_email)}</a>`
+            : escapeHtml(item.reporter || '—');
+
+        return card(
+            `<div class="flex flex-wrap items-start justify-between gap-3"><div class="min-w-0"><p class="text-sm font-bold">${reporter} · ${escapeHtml(item.reportable_type)} #${escapeHtml(item.reportable_id)}</p><p class="mt-2 break-words text-sm text-zinc-700">${escapeHtml(item.reason)}</p><p class="mt-2 text-xs text-zinc-500">${escapeHtml(formatDate(item.created_at))}</p></div><span class="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold">${escapeHtml(localizedStatus(item.status))}</span></div><form class="mt-4 flex flex-wrap items-end gap-2" data-report-id="${escapeHtml(item.id)}"><label class="text-sm font-semibold">${escapeHtml(labels.status)}<select name="status" class="mt-1 block rounded-lg border-zinc-300">${['open', 'resolved', 'dismissed'].map((value) => `<option value="${value}" ${item.status === value ? 'selected' : ''}>${escapeHtml(localizedStatus(value))}</option>`).join('')}</select></label><button type="submit" class="rounded-lg bg-gray-900 px-3 py-2 text-sm font-semibold text-white">${escapeHtml(labels.save)}</button></form>`
+        );
+    }).join('');
 
     const renderCollection = (items) => {
         const renderers = {
@@ -453,6 +537,7 @@ if (root && configElement) {
             rewards: renderRewards,
             inspections: renderInspections,
             users: renderUsers,
+            orders: renderOrders,
             reports: renderReports,
         };
         return renderers[moduleName]?.(items) || '';
@@ -500,6 +585,7 @@ if (root && configElement) {
         const categoriesTarget = root.querySelector('[data-dashboard-categories]');
         const orderStatusTarget = root.querySelector('[data-dashboard-order-status]');
         const inspectionStatusTarget = root.querySelector('[data-dashboard-inspection-status]');
+        const governoratesTarget = root.querySelector('[data-dashboard-governorates]');
         displayMessage(message, '');
         root.querySelector('[data-dashboard-sales-plot]')?.querySelector('.admin-chart-empty-state')?.remove();
         root.querySelector('[data-dashboard-activity-wrap]')?.querySelector('.admin-chart-empty-state')?.remove();
@@ -822,6 +908,7 @@ if (root && configElement) {
             };
             renderBreakdown(orderStatusTarget, data.order_statuses || [], true);
             renderBreakdown(inspectionStatusTarget, data.inspection_statuses || [], true);
+            renderBreakdown(governoratesTarget, data.orders_by_governorate || []);
 
             inspectionsTarget.innerHTML = data.recent_inspections.length
                 ? data.recent_inspections.map((item) => `<article class="flex flex-wrap items-center justify-between gap-2 px-5 py-4 text-sm"><div><strong>${escapeHtml(item.user || '—')}</strong><span class="mx-2 text-zinc-400">·</span>${escapeHtml(item.title)}<p class="mt-1 text-xs text-zinc-500">${escapeHtml(item.category || '—')}</p></div><span class="admin-status">${escapeHtml(localizedStatus(item.status))}</span></article>`).join('')
@@ -846,7 +933,7 @@ if (root && configElement) {
                 categoriesTarget.replaceChildren(createErrorState(error.message || labels.load_failed, labels.retry, () => loadDashboard()));
                 categoriesTarget.setAttribute('aria-busy', 'false');
             }
-            [statsTarget, financialTarget, inspectionsTarget, activityTarget, categoriesTarget, orderStatusTarget, inspectionStatusTarget].forEach((target) => {
+            [statsTarget, financialTarget, inspectionsTarget, activityTarget, categoriesTarget, orderStatusTarget, inspectionStatusTarget, governoratesTarget].forEach((target) => {
                 if (target) target.setAttribute('aria-busy', 'false');
             });
         }
@@ -1025,7 +1112,89 @@ if (root && configElement) {
         }
     };
 
+    const orderNoteDialog = root.querySelector('[data-order-note-dialog]');
+    const orderNoteForm = root.querySelector('[data-order-note-form]');
+    const orderNoteErrors = root.querySelector('[data-order-note-errors]');
+    const orderNoteSubmit = orderNoteForm?.querySelector('[type="submit"]');
+
+    root.querySelector('[data-order-note-close]')?.addEventListener('click', () => orderNoteDialog?.close());
+    root.querySelector('[data-order-note-cancel]')?.addEventListener('click', () => orderNoteDialog?.close());
+    orderNoteForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!orderNoteDialog || !orderNoteSubmit) return;
+        const orderId = orderNoteDialog.dataset.orderId;
+        orderNoteSubmit.disabled = true;
+        orderNoteErrors.textContent = '';
+        try {
+            const url = paths.orders.note.replace('__id__', encodeURIComponent(orderId));
+            const payload = await request(url, 'POST', { note: orderNoteForm.elements.note.value.trim() });
+            orderNoteDialog.close();
+            orderNoteForm.reset();
+            displayMessage(message, payload.message || labels.order_note_sent);
+        } catch (error) {
+            showFormErrors(orderNoteErrors, error);
+            displayMessage(message, error.message || labels.request_failed, true);
+        } finally {
+            orderNoteSubmit.disabled = false;
+        }
+    });
+
     root.addEventListener('click', async (event) => {
+        const orderNoteButton = event.target.closest('[data-order-note]');
+        if (orderNoteButton && orderNoteDialog && orderNoteForm) {
+            orderNoteDialog.dataset.orderId = orderNoteButton.dataset.orderNote;
+            orderNoteForm.reset();
+            orderNoteErrors.textContent = '';
+            orderNoteDialog.querySelector('[data-order-note-number]').textContent = orderNoteButton.dataset.orderNoteNumber;
+            orderNoteDialog.showModal();
+            return;
+        }
+
+        const markOrderUnreadButton = event.target.closest('[data-order-unread]');
+        if (markOrderUnreadButton) {
+            markOrderUnreadButton.disabled = true;
+            try {
+                const url = paths.orders.reviewed.replace('__id__', encodeURIComponent(markOrderUnreadButton.dataset.orderUnread));
+                const payload = await request(url, 'PATCH', { is_read: false });
+                showOrderToast(payload.message || labels.order_marked_unread);
+                await loadCollection(state.page, false);
+            } catch (error) {
+                displayMessage(message, error.message || labels.request_failed, true);
+                markOrderUnreadButton.disabled = false;
+            }
+            return;
+        }
+
+        const markOrderReviewedButton = event.target.closest('[data-order-reviewed]');
+        if (markOrderReviewedButton) {
+            markOrderReviewedButton.disabled = true;
+            try {
+                const url = paths.orders.reviewed.replace('__id__', encodeURIComponent(markOrderReviewedButton.dataset.orderReviewed));
+                const payload = await request(url, 'PATCH', { is_read: true });
+                showOrderToast(payload.message || labels.order_reviewed);
+                await loadCollection(state.page, false);
+            } catch (error) {
+                displayMessage(message, error.message || labels.request_failed, true);
+                markOrderReviewedButton.disabled = false;
+            }
+            return;
+        }
+
+        const approveOrderButton = event.target.closest('[data-order-approve]');
+        if (approveOrderButton) {
+            approveOrderButton.disabled = true;
+            try {
+                const url = paths.orders.approve.replace('__id__', encodeURIComponent(approveOrderButton.dataset.orderApprove));
+                const payload = await request(url, 'PATCH', {});
+                displayMessage(message, payload.message || labels.request_failed);
+                await loadCollection(state.page, false);
+            } catch (error) {
+                displayMessage(message, error.message || labels.request_failed, true);
+                approveOrderButton.disabled = false;
+            }
+            return;
+        }
+
         const markInspectionReadButton = event.target.closest('[data-mark-inspection-read]');
         if (markInspectionReadButton) {
             markInspectionReadButton.disabled = true;

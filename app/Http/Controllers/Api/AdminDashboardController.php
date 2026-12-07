@@ -19,7 +19,7 @@ class AdminDashboardController extends AdminApiController
 {
     public function __invoke(): JsonResponse
     {
-        $dashboardData = Cache::remember('admin-dashboard-v2-'.app()->getLocale(), now()->addSeconds(15), function (): array {
+        $dashboardData = Cache::remember('admin-dashboard-v3-'.app()->getLocale(), now()->addSeconds(15), function (): array {
         $financial = SaleFinancialRecord::query()
             ->selectRaw(
                 'COALESCE(SUM(sale_amount), 0) + '.
@@ -97,6 +97,57 @@ class AdminDashboardController extends AdminApiController
             ->get()
             ->map(fn (Order $order): array => ['status' => $order->status, 'count' => (int) $order->total])
             ->values();
+        $governorateKeys = ['amman', 'zarqa', 'irbid', 'balqa'];
+        $governorateCounts = collect(array_fill_keys($governorateKeys, 0));
+        $unknownGovernorateCount = 0;
+        Order::query()
+            ->whereIn('governorate', $governorateKeys)
+            ->selectRaw('governorate, COUNT(*) as total')
+            ->groupBy('governorate')
+            ->pluck('total', 'governorate')
+            ->each(fn ($count, string $key) => $governorateCounts->put($key, (int) $count));
+
+        $governorateFromAddress = static function (?string $address): ?string {
+            $address = mb_strtolower($address ?? '');
+            $aliases = [
+                'amman' => ['amman', 'عمان'],
+                'zarqa' => ['zarqa', 'الزرقاء', 'زرقاء'],
+                'irbid' => ['irbid', 'إربد', 'اربد'],
+                'balqa' => ['balqa', 'al-balqa', 'البلقاء', 'salt', 'السلط'],
+            ];
+
+            foreach ($aliases as $key => $terms) {
+                foreach ($terms as $term) {
+                    if (str_contains($address, $term)) {
+                        return $key;
+                    }
+                }
+            }
+
+            return null;
+        };
+        Order::query()
+            ->whereNull('governorate')
+            ->select('shipping_address')
+            ->cursor()
+            ->each(function (Order $order) use ($governorateFromAddress, $governorateCounts, &$unknownGovernorateCount): void {
+                $key = $governorateFromAddress($order->shipping_address);
+                if ($key !== null) {
+                    $governorateCounts->put($key, $governorateCounts->get($key) + 1);
+                } else {
+                    $unknownGovernorateCount++;
+                }
+            });
+        $ordersByGovernorate = collect($governorateKeys)
+            ->map(fn (string $key): array => [
+                'label' => __('ui.governorate_'.$key),
+                'count' => $governorateCounts->get($key),
+            ])
+            ->push([
+                'label' => __('ui.governorate_unknown'),
+                'count' => $unknownGovernorateCount,
+            ])
+            ->values();
         $inspectionStatuses = Submission::query()
             ->whereHas('aiAnalyses')
             ->selectRaw('status, COUNT(*) as total')
@@ -160,6 +211,7 @@ class AdminDashboardController extends AdminApiController
                 'monthly_sales' => $monthlySales,
                 'monthly_activity' => $monthlyActivity,
                 'order_statuses' => $orderStatuses,
+                'orders_by_governorate' => $ordersByGovernorate,
                 'inspection_statuses' => $inspectionStatuses,
                 'listings_by_category' => $listingsByCategory,
                 'recent_inspections' => $recentInspections,

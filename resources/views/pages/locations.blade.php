@@ -81,12 +81,6 @@
                             <dt class="font-semibold">{{ __('ui.phone') }}</dt>
                             <dd class="mt-0.5 text-zinc-600">@if($hub->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $hub->phone) }}" class="underline decoration-zinc-300 underline-offset-2">{{ $hub->phone }}</a>@else{{ __('ui.not_listed') }}@endif</dd>
                         </div>
-                        @if($hasVerifiedCoordinates)
-                            <div>
-                                <dt class="font-semibold">{{ __('ui.verified_hub') }}</dt>
-                                <dd class="mt-0.5 break-all font-mono text-xs text-zinc-600">{{ $hub->latitude }}, {{ $hub->longitude }}</dd>
-                            </div>
-                        @endif
                     </dl>
 
                     <div class="mt-5 flex flex-wrap gap-2">

@@ -53,12 +53,29 @@ class DatabaseSeeder extends Seeder
             $user=User::updateOrCreate(['email'=>$email],['name'=>$name,'password'=>bcrypt($password),'role'=>'user','is_active'=>true,'is_demo'=>true,'email_verified_at'=>now()]);
             $user->profile()->update(['display_name_en'=>$name,'display_name_ar'=>$nameAr,'bio'=>'A member of the RELOOP community.','city'=>'Amman','points_balance'=>700,'lifetime_points'=>700,'level'=>'silver']);
         }
+        Reward::whereIn('name',[
+            'Eco Gift Card',
+            'Refurbished Accessory Kit',
+            'Repair Starter Pack',
+            'Community Contribution Badge',
+        ])->update(['is_active'=>false]);
         foreach([
-            ['name'=>'Eco Gift Card','name_ar'=>'بطاقة هدايا صديقة للبيئة','description'=>'Digital gift card for circular tech purchases.','description_ar'=>'بطاقة رقمية لاستخدامها عند شراء الأجهزة المعاد استخدامها.','points_cost'=>500,'stock'=>50],
-            ['name'=>'Refurbished Accessory Kit','name_ar'=>'مجموعة ملحقات مجددة','description'=>'A curated accessory bundle.','description_ar'=>'مجموعة مختارة من الملحقات التقنية المجددة والقابلة لإعادة الاستخدام.','points_cost'=>800,'stock'=>25],
-            ['name'=>'Repair Starter Pack','name_ar'=>'حزمة أدوات الإصلاح الأساسية','description'=>'Tools and care items for basic device maintenance.','description_ar'=>'أدوات ومنتجات عناية تساعد على صيانة الأجهزة الأساسية.','points_cost'=>1200,'stock'=>15],
-            ['name'=>'Community Contribution Badge','name_ar'=>'شارة المساهمة المجتمعية','description'=>'A digital recognition badge for active community members.','description_ar'=>'شارة رقمية تقديرية للأعضاء النشطين في المجتمع.','points_cost'=>250,'stock'=>null],
-        ] as $reward) Reward::updateOrCreate(['name'=>$reward['name']],['name_ar'=>$reward['name_ar'],'description'=>$reward['description'],'description_ar'=>$reward['description_ar'],'points_cost'=>$reward['points_cost'],'stock'=>$reward['stock'],'is_active'=>true]);
+            ['name'=>'5% Device Purchase Discount','name_ar'=>'خصم 5٪ على شراء جهاز','description'=>'Redeem 1,200 points for 5% off one device purchase in the marketplace.','description_ar'=>'استبدل 1,200 نقطة للحصول على خصم 5٪ على شراء جهاز واحد من السوق.','points_cost'=>1200,'benefit_type'=>'device_discount','discount_percent'=>5,'stock'=>null],
+            ['name'=>'5% Phone Repair Discount','name_ar'=>'خصم 5٪ على صيانة الهاتف','description'=>'Redeem 900 points for 5% off a phone repair. Share the voucher code with RELOOP when requesting service.','description_ar'=>'استبدل 900 نقطة للحصول على خصم 5٪ على صيانة الهاتف. أرسل رمز القسيمة لفريق RELOOP عند طلب الخدمة.','points_cost'=>900,'benefit_type'=>'repair_discount','discount_percent'=>5,'stock'=>null],
+            ['name'=>'10% Device Purchase Discount','name_ar'=>'خصم 10٪ على شراء جهاز','description'=>'Redeem 3,000 points for 10% off one device purchase in the marketplace.','description_ar'=>'استبدل 3,000 نقطة للحصول على خصم 10٪ على شراء جهاز واحد من السوق.','points_cost'=>3000,'benefit_type'=>'device_discount','discount_percent'=>10,'stock'=>null],
+            ['name'=>'Bronze Membership','name_ar'=>'العضوية البرونزية','description'=>'Redeem 100 points to unlock Bronze membership.','description_ar'=>'استبدل 100 نقطة للحصول على العضوية البرونزية.','points_cost'=>100,'benefit_type'=>'membership_bronze','discount_percent'=>null,'stock'=>null],
+            ['name'=>'Silver Membership','name_ar'=>'العضوية الفضية','description'=>'Redeem 200 points to upgrade to Silver membership.','description_ar'=>'استبدل 200 نقطة للترقية إلى العضوية الفضية.','points_cost'=>200,'benefit_type'=>'membership_silver','discount_percent'=>null,'stock'=>null],
+            ['name'=>'Gold Membership','name_ar'=>'العضوية الذهبية','description'=>'Redeem 300 points to upgrade to Gold membership.','description_ar'=>'استبدل 300 نقطة للترقية إلى العضوية الذهبية.','points_cost'=>300,'benefit_type'=>'membership_gold','discount_percent'=>null,'stock'=>null],
+        ] as $reward) Reward::updateOrCreate(['name'=>$reward['name']],[
+            'name_ar'=>$reward['name_ar'],
+            'description'=>$reward['description'],
+            'description_ar'=>$reward['description_ar'],
+            'points_cost'=>$reward['points_cost'],
+            'benefit_type'=>$reward['benefit_type'],
+            'discount_percent'=>$reward['discount_percent'],
+            'stock'=>$reward['stock'],
+            'is_active'=>true,
+        ]);
 
         $seller=User::where('email','seller@example.com')->first();
         $items=[

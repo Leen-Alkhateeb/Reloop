@@ -23,6 +23,7 @@ use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -109,6 +110,29 @@ class SocialPreferencesAiTest extends TestCase
         $this->get(route('community'))->assertSee('حقل النص مطلوب');
     }
 
+    public function test_service_review_can_be_published_with_a_photo(): void
+    {
+        Storage::fake('public');
+        $user=User::factory()->create(['role'=>'user','is_active'=>true]);
+        $photo=UploadedFile::fake()->image('review.jpg');
+
+        $this->actingAs($user)->get(route('community'))
+            ->assertSuccessful()
+            ->assertSee('enctype="multipart/form-data"',false)
+            ->assertSee('name="image"',false);
+        $this->post(route('user.community.posts.store'),[
+            'body'=>'The inspection was helpful.',
+            'service'=>'inspection',
+            'rating'=>5,
+            'image'=>$photo,
+        ])->assertRedirect();
+
+        $post=CommunityPost::query()->where('user_id',$user->id)->firstOrFail();
+        $this->assertSame(5,$post->rating);
+        $this->assertNotNull($post->image_path);
+        Storage::disk('public')->assertExists($post->image_path);
+    }
+
     public function test_admin_cannot_edit_user_profile_or_wallet_and_financial_records_are_immutable(): void
     {
         $admin=User::factory()->create(['role'=>'admin','is_active'=>true]);
@@ -149,6 +173,26 @@ class SocialPreferencesAiTest extends TestCase
             ->assertDontSee(__('ui.sample_estimate'));
         $this->get(route('rewards'))->assertSuccessful()->assertDontSee('Available points')
             ->assertDontSee(route('user.rewards.redeem',$reward));
+    }
+
+    public function test_marketplace_listings_are_admin_only_and_customers_get_sell_guidance(): void
+    {
+        $customer=User::factory()->create(['role'=>'user','is_active'=>true]);
+        $admin=User::factory()->create(['role'=>'admin','is_active'=>true]);
+
+        $this->actingAs($customer)->get('/user/products/create')->assertNotFound();
+        $this->post('/user/products',[])->assertNotFound();
+        $this->postJson(route('api.admin.listings.store'),[])->assertForbidden();
+        $this->get(route('marketplace'))
+            ->assertSuccessful()
+            ->assertSee(__('ui.marketplace_sell_title'))
+            ->assertSee(__('ui.marketplace_sell_condition'))
+            ->assertSee(config('app.support_email'))
+            ->assertSee(route('inspect'),false)
+            ->assertDontSee('/user/products/create');
+        $this->actingAs($admin)->get(route('admin.products'))
+            ->assertSuccessful()
+            ->assertSee(__('admin.create_listing'));
     }
 
     public function test_approved_inspection_awards_fixed_points_only_after_dropoff_visit(): void
@@ -230,7 +274,8 @@ class SocialPreferencesAiTest extends TestCase
         $firstProduct=$this->product($seller,$category);
         $this->actingAs($user)->post(route('user.orders.store',$firstProduct),[
             'shipping_address'=>'Amman',
-            'agreed_price'=>80,
+            'governorate'=>'amman',
+            'phone'=>'+962790000000',
         ])->assertRedirect();
         $firstOrder=Order::latest('id')->firstOrFail();
         $this->assertSame(10,$firstOrder->discount_percent);
@@ -244,7 +289,8 @@ class SocialPreferencesAiTest extends TestCase
         $replacementProduct=$this->product($seller,$category);
         $this->actingAs($user)->post(route('user.orders.store',$replacementProduct),[
             'shipping_address'=>'Amman',
-            'agreed_price'=>80,
+            'governorate'=>'amman',
+            'phone'=>'+962790000000',
         ])->assertRedirect();
         $replacementOrder=Order::latest('id')->firstOrFail();
         $this->assertSame(10,$replacementOrder->discount_percent);
@@ -263,7 +309,8 @@ class SocialPreferencesAiTest extends TestCase
         $thirdProduct=$this->product($seller,$category);
         $this->actingAs($user)->post(route('user.orders.store',$thirdProduct),[
             'shipping_address'=>'Amman',
-            'agreed_price'=>80,
+            'governorate'=>'amman',
+            'phone'=>'+962790000000',
         ])->assertRedirect();
         $thirdOrder=Order::latest('id')->firstOrFail();
         $this->assertSame(10,$thirdOrder->discount_percent);

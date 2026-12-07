@@ -10,10 +10,7 @@ use App\Http\Controllers\Api\AdminOrderController;
 use App\Http\Controllers\Api\AdminReportController;
 use App\Http\Controllers\Api\AdminRewardController;
 use App\Http\Controllers\Api\AdminUserController;
-use App\Http\Controllers\Api\SiteChatController;
 use Illuminate\Support\Facades\Route;
-
-Route::post('/chat', SiteChatController::class)->middleware('throttle:10,1')->name('chat');
 
 Route::middleware(['web', 'auth', 'active', 'verified', 'role:admin'])
     ->prefix('admin')
@@ -40,6 +37,9 @@ Route::middleware(['web', 'auth', 'active', 'verified', 'role:admin'])
         Route::patch('/users/{user}/active', [AdminUserController::class, 'updateActive'])->name('users.active');
 
         Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
+        Route::patch('/orders/{order}/reviewed', [AdminOrderController::class, 'markReviewed'])->name('orders.reviewed');
+        Route::post('/orders/{order}/note', [AdminOrderController::class, 'sendNote'])->name('orders.note');
+        Route::patch('/orders/{order}/approve', [AdminOrderController::class, 'approve'])->name('orders.approve');
         Route::get('/sales', [AdminOrderController::class, 'sales'])->name('sales.index');
         Route::post('/wallet-adjustments', [AdminAdjustmentController::class, 'wallet'])->name('wallet-adjustments.store');
         Route::post('/sales/{sale}/adjustments', [AdminAdjustmentController::class, 'sale'])->name('sales.adjustments.store');

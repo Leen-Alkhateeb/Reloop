@@ -9,7 +9,7 @@ class Profile extends Model
 {
     protected $fillable = [
         'user_id', 'profile_image', 'phone', 'city', 'address', 'bio',
-        'points_balance', 'lifetime_points', 'level', 'locale', 'theme',
+        'points_balance', 'lifetime_points', 'level', 'membership_tier', 'locale', 'theme',
         'share_purchase_activity',
         'display_name_ar', 'display_name_en',
     ];
@@ -57,6 +57,19 @@ class Profile extends Model
             ->where('points_awarded', '>=', 100)
             ->whereDoesntHave('discountOrder', fn ($query) => $query->where('status', '!=', 'cancelled'))
             ->count();
+    }
+
+    public function availableDeviceRewardDiscountPercent(): int
+    {
+        return PointTransaction::query()
+            ->where('user_id', $this->user_id)
+            ->where('type', 'redeemed')
+            ->whereHasMorph('reference', [Reward::class], fn ($query) => $query->where('benefit_type', 'device_discount'))
+            ->whereDoesntHave('rewardDiscountOrder', fn ($query) => $query->where('status', '!=', 'cancelled'))
+            ->with('reference')
+            ->get()
+            ->map(fn (PointTransaction $transaction) => (int) ($transaction->reference?->discount_percent ?? 0))
+            ->max() ?? 0;
     }
 
     /** تحديث المستوى حسب مجموع النقاط الكلي */

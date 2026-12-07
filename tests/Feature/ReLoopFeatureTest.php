@@ -56,8 +56,10 @@ class ReLoopFeatureTest extends TestCase
     {
         $buyer=User::factory()->create(['role'=>'user','is_active'=>true]);
         $seller=User::factory()->create(['role'=>'user','is_active'=>true]);
+        $admin=User::factory()->create(['role'=>'admin','is_active'=>true]);
         $product=Product::factory()->for($seller,'seller')->create(['name_en'=>'Phone','name_ar'=>'هاتف','price'=>100]);
         $order=Order::factory()->for($buyer,'user')->for($product)->create(['unit_price'=>100,'total'=>100,'status'=>'pending']);
+        $this->actingAs($admin)->patchJson(route('api.admin.orders.approve',$order))->assertOk();
         $this->actingAs($seller)->patch('/user/orders/'.$order->id.'/status',['status'=>'paid'])->assertSessionHas('status');
         $this->actingAs($seller)->patch('/user/orders/'.$order->id.'/status',['status'=>'completed'])->assertSessionHas('status');
         $record=SaleFinancialRecord::firstOrFail();

@@ -19,8 +19,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'RELOOP') — RELOOP</title>
-    <link rel="icon" href="{{ asset('reloop-mark.svg?v=3') }}" type="image/svg+xml">
-    <link rel="alternate icon" href="{{ asset('favicon.ico') }}?v=3" type="image/x-icon">
+    <link rel="icon" href="{{ asset('reloop-mark.svg?v=4') }}" type="image/svg+xml">
+    <link rel="alternate icon" href="{{ asset('favicon.ico') }}?v=4" type="image/x-icon">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -31,7 +31,6 @@
 
     <link rel="stylesheet" href="{{ asset('css/reloop.css') }}?v={{ filemtime(public_path('css/reloop.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/reloop-motion.css') }}?v={{ filemtime(public_path('css/reloop-motion.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/site-chat.css') }}?v={{ filemtime(public_path('css/site-chat.css')) }}">
     @stack('head')
 </head>
 <body class="bg-surface text-gray-900 font-body antialiased {{ request()->routeIs('admin.*') && auth()->user()?->isAdmin() ? (request()->routeIs('admin.dashboard') ? 'admin-area admin-dashboard' : 'admin-area') : '' }}">
@@ -49,8 +48,7 @@
 
         {{-- Brand --}}
         <a href="{{ route('home') }}" class="brand-lockup" aria-label="{{ __('ui.brand_home') }}">
-            <span class="brand-mark brand-mark-simple" aria-hidden="true"><span class="material-symbols-outlined">recycling</span></span>
-            <span class="brand-stack"><span class="brand-wordmark">RELOOP</span><span class="brand-tagline">TECH IN CIRCULATION</span></span>
+            <x-brand-wordmark />
         </a>
 
         {{-- Desktop nav --}}
@@ -68,6 +66,9 @@
         <div class="flex items-center gap-2 shrink-0 {{ request()->routeIs('inspect', 'admin.*') ? 'max-[480px]:gap-1' : '' }}">
             @auth
                 @if(auth()->user()->isAdmin())
+                <a href="{{ route('admin.orders') }}" aria-label="{{ __('admin.orders_sales') }}" class="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-zinc-200 bg-white text-[#1b3326] transition hover:border-lime-500 hover:bg-lime-50">
+                    <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+                </a>
                 <a href="{{ route('admin.dashboard') }}" class="hidden sm:inline px-3 py-1.5 rounded-full border border-zinc-200 text-sm font-semibold hover:bg-zinc-100">{{ __('ui.admin') }}</a>
                 @endif
                 @if(auth()->user()->role === 'user')
@@ -98,6 +99,7 @@
                         @if(auth()->user()->role === 'user')
                             <a role="menuitem" href="{{ route('user.profile.edit') }}" class="profile-menu-item"><span class="material-symbols-outlined">person</span><span>{{ __('ui.view_profile') }}</span></a>
                             <a role="menuitem" href="{{ route('user.wallet') }}" class="profile-menu-item"><span class="material-symbols-outlined">account_balance_wallet</span><span>{{ __('ui.eco_wallet') }} · {{ number_format(auth()->user()->profile?->points_balance ?? 0) }} {{ __('ui.points_short') }}</span></a>
+                            <a role="menuitem" href="{{ route('user.orders') }}" class="profile-menu-item"><span class="material-symbols-outlined">receipt_long</span><span>{{ __('ui.my_orders') }}</span></a>
                             <a role="menuitem" href="{{ route('community') }}" class="profile-menu-item"><span class="material-symbols-outlined">groups</span><span>{{ __('ui.community') }}</span></a>
                             <a role="menuitem" href="{{ route('user.notifications') }}" class="profile-menu-item"><span class="material-symbols-outlined">notifications</span><span>{{ __('ui.notifications') }}</span></a>
                         @elseif(auth()->user()->role === 'admin')
@@ -117,6 +119,16 @@
                    class="site-auth-action hidden sm:inline-flex">
                     <span class="material-symbols-outlined" aria-hidden="true">person_add</span>{{ __('ui.get_started') }}
                 </a>
+            @endauth
+
+            @auth
+                @if(auth()->user()->role === 'user')
+                    @php($cartItemCount = count((array) session('shopping_cart', [])))
+                    <a href="{{ route('user.cart') }}" aria-label="{{ __('ui.shopping_cart') }}{{ $cartItemCount ? ' ('.$cartItemCount.')' : '' }}" class="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-zinc-200 bg-white text-[#1b3326] transition hover:border-lime-500 hover:bg-lime-50">
+                        <span class="material-symbols-outlined" aria-hidden="true">shopping_cart</span>
+                        @if($cartItemCount)<span class="absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-lime-600 px-1 text-[10px] font-bold text-white">{{ $cartItemCount > 9 ? '9+' : $cartItemCount }}</span>@endif
+                    </a>
+                @endif
             @endauth
 
             <button id="nav-toggle" type="button" aria-label="{{ __('ui.toggle_menu') }}"
@@ -160,7 +172,7 @@
     @yield('content')
 </main>
 
-<footer class="reloop-footer">
+<footer class="reloop-footer" >
     <div class="reloop-footer-glow" aria-hidden="true"></div>
     <div class="mx-auto max-w-7xl px-4 lg:px-6">
 
@@ -172,10 +184,9 @@
         @endunless
 
         <div class="footer-v2-main">
-            <div class="footer-v2-brand">
+            <div class="footer-v2-brand" style="color:white !important">
                 <a href="{{ route('home') }}" class="footer-v2-logo" aria-label="{{ __('ui.brand_home') }}">
-                    <span class="brand-mark brand-mark-simple" aria-hidden="true"><span class="material-symbols-outlined">recycling</span></span>
-                    <span><strong>RELOOP</strong><small>TECH IN CIRCULATION</small></span>
+                    <x-brand-wordmark />
                 </a>
                 <p>{{ __('ui.footer_tagline') }}</p>
             </div>
@@ -191,6 +202,7 @@
                 <a href="{{ route('locations') }}">{{ __('ui.drop_off_hubs') }}</a>
                 <a href="{{ route('about') }}">{{ __('ui.our_mission') }}</a>
                 <a href="{{ route('community') }}">{{ __('ui.community') }}</a>
+                <a href="{{ route('support') }}">{{ __('ui.support_link') }}</a>
             </nav>
             <div class="footer-v2-signature"><span class="material-symbols-outlined" aria-hidden="true">autorenew</span><p>{{ __('ui.keep_tech_moving') }}</p></div>
         </div>
@@ -201,8 +213,6 @@
         </div>
     </div>
 </footer>
-
-@include('components.site-chat')
 
 <script>
     const validationErrorKeys = @json($errors->getBag('default')->keys());

@@ -1,10 +1,6 @@
 import './bootstrap';
 import './features/navigation-prefetch';
 
-if (document.querySelector('[data-site-chat]')) {
-    import('./features/site-chat');
-}
-
 let profilePreviewUrl = null;
 document.querySelector('[data-profile-photo-input]')?.addEventListener('change', (event) => {
     const file = event.target.files?.[0];

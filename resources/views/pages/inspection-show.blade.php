@@ -12,7 +12,12 @@
   <a href="{{ route('inspect') }}" class="inline-flex items-center gap-2 text-sm font-bold text-gray-700 transition hover:text-lime-700"><span class="material-symbols-outlined">arrow_back</span>{{ __('ui.ai_studio') }}</a>
   <div class="mt-5 flex flex-wrap items-start justify-between gap-4">
     <div><span class="inline-flex items-center gap-2 rounded-full bg-lime-100 px-3 py-1 text-xs font-bold text-gray-900"><span class="h-2 w-2 rounded-full bg-lime-600"></span>{{ __('ui.inspection_status_'.$submission->status) }}</span><h1 class="mt-3 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">{{ $submission->title }}</h1><p class="mt-2 text-sm text-zinc-600">{{ __('ui.inspection_details') }} · {{ $submission->created_at->locale(app()->getLocale())->translatedFormat('j M Y') }}</p></div>
-    @if($submission->inspection_time)<div class="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm"><span class="text-zinc-500">{{ __('ui.inspection_time') }}</span><p class="mt-1 font-semibold text-gray-900">{{ $submission->inspection_time->locale(app()->getLocale())->translatedFormat('j M Y · H:i') }}</p></div>@endif
+    <div class="flex flex-wrap items-center gap-3">
+      @if(!$isAdmin && $submission->user_id === auth()->id() && $submission->canBeDeletedByOwner())
+        <button type="button" data-inspection-delete-open data-action="{{ route('user.inspections.destroy', $submission) }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-red-200 bg-white px-4 font-bold text-red-700 transition hover:border-red-300 hover:bg-red-50"><span class="material-symbols-outlined" aria-hidden="true">delete</span>{{ __('ui.inspection_delete') }}</button>
+      @endif
+      @if($submission->inspection_time)<div class="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm"><span class="text-zinc-500">{{ __('ui.inspection_time') }}</span><p class="mt-1 font-semibold text-gray-900">{{ $submission->inspection_time->locale(app()->getLocale())->translatedFormat('j M Y · H:i') }}</p></div>@endif
+    </div>
   </div>
 
   @if(session('status'))<div role="status" class="mt-5 rounded-xl border border-lime-300 bg-lime-50 p-4 text-sm text-gray-900">{{ session('status') }}</div>@endif
@@ -124,4 +129,7 @@
     </article>
   </div>
 </section>
+@if(!$isAdmin && $submission->user_id === auth()->id() && $submission->canBeDeletedByOwner())
+  @include('components.inspection-delete-confirmation')
+@endif
 @endsection

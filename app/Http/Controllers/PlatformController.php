@@ -81,7 +81,13 @@ class PlatformController extends Controller
         $isRegularUser=auth()->check()&&auth()->user()->role==='user';
         $profile=$isRegularUser?auth()->user()->profile:null;
         $transactions=$isRegularUser?auth()->user()->pointTransactions()->latest()->paginate(15,['*'],'transactions_page'):collect();
-        return view('pages.rewards',['rewards'=>Reward::where('is_active',true)->latest()->paginate(12,['*'],'rewards_page'),'profile'=>$profile,'transactions'=>$transactions]);
+        $currentPoints=(int)($profile?->points_balance ?? 0);
+        return view('pages.rewards',[
+            'rewards'=>Reward::active()->latest()->paginate(12,['*'],'rewards_page'),
+            'profile'=>$profile,
+            'transactions'=>$transactions,
+            'rewardProgress'=>Reward::pointsProgress($currentPoints),
+        ]);
     }
 
     public function locations(): View

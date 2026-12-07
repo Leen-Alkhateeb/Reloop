@@ -46,10 +46,90 @@
                 <x-admin.chart-card :title="__('admin.inventory_by_category')" :description="__('admin.listings_by_device_type')" class-name="admin-category-card">
                     <div class="admin-breakdown-list" data-dashboard-categories aria-busy="true"><div class="admin-chart-skeleton"></div><div class="admin-chart-skeleton"></div><div class="admin-chart-skeleton"></div></div>
                 </x-admin.chart-card>
-            </div>            <div class="mt-5 grid gap-5 xl:grid-cols-2"><section class="admin-panel"><div class="admin-panel-heading"><div><h2>{{ __('admin.order_pipeline') }}</h2><p>{{ __('admin.orders_by_status') }}</p></div><span class="material-symbols-outlined admin-panel-mark" aria-hidden="true">receipt_long</span></div><div class="admin-breakdown-list" data-dashboard-order-status aria-busy="true"><div class="admin-chart-skeleton"></div><div class="admin-chart-skeleton"></div></div></section><section class="admin-panel"><div class="admin-panel-heading"><div><h2>{{ __('admin.inspection_pipeline') }}</h2><p>{{ __('admin.inspections_by_status') }}</p></div><span class="material-symbols-outlined admin-panel-mark" aria-hidden="true">fact_check</span></div><div class="admin-breakdown-list" data-dashboard-inspection-status aria-busy="true"><div class="admin-chart-skeleton"></div><div class="admin-chart-skeleton"></div></div></section></div>
-            <div class="mt-5 grid gap-5 xl:grid-cols-2"><section class="admin-panel overflow-hidden p-0"><div class="admin-panel-heading border-b border-zinc-100 px-5 py-4"><div><h2>{{ __('admin.recent_inspections') }}</h2><p>Latest submissions awaiting review</p></div><a class="text-sm font-bold text-lime-700" href="{{ route('admin.inspections') }}">{{ __('admin.view_all') }}</a></div><div class="divide-y divide-zinc-100" data-dashboard-inspections aria-busy="true"></div></section><section class="admin-panel overflow-hidden p-0"><div class="admin-panel-heading border-b border-zinc-100 px-5 py-4"><div><h2>{{ __('admin.recent_activity') }}</h2><p>Recent changes by your team</p></div></div><div class="divide-y divide-zinc-100" data-dashboard-activity aria-busy="true"></div></section></div>
+            </div>
+            <div class="mt-5 grid gap-5 xl:grid-cols-3">
+                <section class="admin-panel"><div class="admin-panel-heading"><div><h2>{{ __('admin.order_pipeline') }}</h2><p>{{ __('admin.orders_by_status') }}</p></div><span class="material-symbols-outlined admin-panel-mark" aria-hidden="true">receipt_long</span></div><div class="admin-breakdown-list" data-dashboard-order-status aria-busy="true"><div class="admin-chart-skeleton"></div><div class="admin-chart-skeleton"></div></div></section>
+                <section class="admin-panel"><div class="admin-panel-heading"><div><h2>{{ __('admin.inspection_pipeline') }}</h2><p>{{ __('admin.inspections_by_status') }}</p></div><span class="material-symbols-outlined admin-panel-mark" aria-hidden="true">fact_check</span></div><div class="admin-breakdown-list" data-dashboard-inspection-status aria-busy="true"><div class="admin-chart-skeleton"></div><div class="admin-chart-skeleton"></div></div></section>
+                <section class="admin-panel"><div class="admin-panel-heading"><div><h2>{{ __('admin.orders_by_governorate') }}</h2><p>{{ __('admin.orders_by_governorate_description') }}</p></div><span class="material-symbols-outlined admin-panel-mark" aria-hidden="true">location_on</span></div><div class="admin-breakdown-list" data-dashboard-governorates aria-busy="true">@for($i = 0; $i < 4; $i++)<div class="admin-chart-skeleton"></div>@endfor</div></section>
+            </div>
+            <div class="admin-dashboard-recent-grid mt-5 grid gap-5 xl:grid-cols-2"><section class="admin-panel overflow-hidden p-0"><div class="admin-panel-heading border-b border-zinc-100 px-5 py-4"><div><h2>{{ __('admin.recent_inspections') }}</h2><p>Latest submissions awaiting review</p></div><a class="text-sm font-bold text-lime-700" href="{{ route('admin.inspections') }}">{{ __('admin.view_all') }}</a></div><div class="divide-y divide-zinc-100" data-dashboard-inspections aria-busy="true"></div></section><section class="admin-panel overflow-hidden p-0"><div class="admin-panel-heading border-b border-zinc-100 px-5 py-4"><div><h2>{{ __('admin.recent_activity') }}</h2><p>Recent changes by your team</p></div></div><div class="divide-y divide-zinc-100" data-dashboard-activity aria-busy="true"></div></section></div>
         </div>
     </main>
 </div>
 @include('admin.partials.api-config')
+@push('scripts')
+<script>
+(() => {
+    const target = document.querySelector('[data-dashboard-governorates]');
+    const configNode = document.getElementById('admin-api-config');
+    if (!target || !configNode) return;
+
+    const retryLabel = @json(__('admin.retry'));
+    const errorLabel = @json(__('admin.load_failed'));
+
+    const showError = (error) => {
+        console.error('Unable to load governorate order statistics.', error);
+        const message = document.createElement('p');
+        message.className = 'admin-governorate-error';
+        message.setAttribute('role', 'alert');
+        message.textContent = errorLabel;
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'admin-chart-retry';
+        retry.textContent = retryLabel;
+        retry.addEventListener('click', load);
+        target.replaceChildren(message, retry);
+        target.setAttribute('aria-busy', 'false');
+    };
+
+    const load = async () => {
+        target.setAttribute('aria-busy', 'true');
+        try {
+            const config = JSON.parse(configNode.textContent);
+            const response = await fetch(config.paths.dashboard, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            if (!response.ok) throw new Error(`Dashboard API returned ${response.status}.`);
+            const payload = await response.json();
+            const items = payload?.data?.orders_by_governorate;
+            if (!Array.isArray(items)) throw new Error('Dashboard API did not return governorate statistics.');
+
+            const maximum = Math.max(1, ...items.map((item) => Number(item.count) || 0));
+            const rows = items.map((item) => {
+                const count = Math.max(0, Number(item.count) || 0);
+                const row = document.createElement('div');
+                row.className = 'admin-governorate-row';
+                const heading = document.createElement('div');
+                heading.className = 'admin-governorate-heading';
+                const label = document.createElement('span');
+                label.textContent = item.label;
+                const total = document.createElement('strong');
+                total.textContent = new Intl.NumberFormat(document.documentElement.lang || 'en').format(count);
+                heading.append(label, total);
+                const track = document.createElement('div');
+                track.className = 'admin-governorate-track';
+                track.setAttribute('role', 'progressbar');
+                track.setAttribute('aria-label', item.label);
+                track.setAttribute('aria-valuemin', '0');
+                track.setAttribute('aria-valuemax', String(maximum));
+                track.setAttribute('aria-valuenow', String(count));
+                const fill = document.createElement('span');
+                fill.className = 'admin-governorate-fill';
+                fill.style.width = `${(count / maximum) * 100}%`;
+                track.append(fill);
+                row.append(heading, track);
+                return row;
+            });
+            target.replaceChildren(...rows);
+            target.setAttribute('aria-busy', 'false');
+        } catch (error) {
+            showError(error);
+        }
+    };
+
+    load();
+})();
+</script>
+@endpush
 @endsection

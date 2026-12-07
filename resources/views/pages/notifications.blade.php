@@ -7,13 +7,14 @@
     <div class="mt-7 space-y-4" data-lazy-list="user-notifications" aria-busy="false">
       @foreach($notifications as $notification)
         @php($data = $notification->data)
+        @php($localizedApproval = $notification->type === 'marketplace_order_approved')
         <article class="overflow-hidden rounded-2xl border {{ $notification->read_at ? 'border-zinc-200' : 'border-lime-400 ring-2 ring-lime-100' }} bg-white shadow-sm">
           <div class="flex items-start gap-4 p-5 sm:p-6">
             <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl {{ $notification->read_at ? 'bg-zinc-100 text-zinc-500' : 'bg-lime-100 text-[#1b3326]' }}"><span class="material-symbols-outlined" aria-hidden="true">{{ isset($data['inspection']) ? 'fact_check' : 'notifications' }}</span></span>
             <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-start justify-between gap-2"><h2 class="text-lg font-bold text-[#1b3326]">{{ $data['title'] ?? __('ui.notification') }}</h2>@if(!$notification->read_at)<span class="rounded-full bg-lime-100 px-2.5 py-1 text-xs font-bold text-lime-900">{{ __('ui.notification_unread') }}</span>@endif</div>
+              <div class="flex flex-wrap items-start justify-between gap-2"><h2 class="text-lg font-bold text-[#1b3326]">{{ $localizedApproval ? __('ui.order_approval_notification_title') : ($data['title'] ?? __('ui.notification')) }}</h2>@if(!$notification->read_at)<span class="rounded-full bg-lime-100 px-2.5 py-1 text-xs font-bold text-lime-900">{{ __('ui.notification_unread') }}</span>@endif</div>
               @if(!empty($data['sender']))<p class="mt-1 text-sm font-semibold text-zinc-700">{{ __('ui.notification_from') }}: {{ $data['sender'] }}@if(!empty($data['reviewer'])) · {{ $data['reviewer'] }}@endif</p>@endif
-              @if(!empty($data['body']))<p class="mt-3 text-sm leading-6 text-zinc-600">{{ $data['body'] }}</p>@endif
+              @if(!empty($data['body']))<p class="mt-3 text-sm leading-6 text-zinc-600">{{ $localizedApproval ? __('ui.order_approval_notification_body') : $data['body'] }}</p>@endif
               @if(!empty($data['inspection']))
                 <dl class="mt-4 grid gap-3 rounded-xl bg-[#f7f9f5] p-4 sm:grid-cols-2">
                   @foreach([

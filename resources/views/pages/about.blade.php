@@ -16,7 +16,7 @@
             <span class="about-v3-visual-node about-v3-node-hub"><span class="material-symbols-outlined">location_on</span></span>
         </div>
         <div class="about-v3-hero-copy">
-            <span class="about-v3-kicker"><img src="{{ asset('reloop-mark.svg?v=3') }}" alt="" width="28" height="28"> RELOOP / {{ __('ui.about') }}</span>
+            <span class="about-v3-kicker"><img src="{{ asset('reloop-mark.svg?v=4') }}" alt="" width="28" height="28"> RELOOP / {{ __('ui.about') }}</span>
             <h1 id="about-v3-title">{{ __('ui.about_hero_title') }}</h1>
             <p>{{ __('ui.about_hero_intro') }}</p>
             <div class="about-v3-actions"><a class="about-v3-primary" href="{{ route('inspect') }}">{{ __('ui.check_device') }}<span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a><a class="about-v3-secondary" href="{{ route('marketplace') }}">{{ __('ui.marketplace') }}<span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a></div>

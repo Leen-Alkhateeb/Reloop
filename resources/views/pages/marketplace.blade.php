@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', __('ui.marketplace'))
 @section('content')
+@php($marketplaceEmailUrl = 'https://mail.google.com/mail/?view=cm&fs=1&to='.rawurlencode(config('app.support_email')).'&su='.rawurlencode(app()->isLocale('ar') ? 'استفسار عن بيع جهاز' : 'Device sale inquiry'))
 <section class="marketplace-page mx-auto max-w-7xl px-4 py-8 lg:px-6 lg:py-12">
     <x-page-hero class="marketplace-hero">
         <x-orbit-rings />
@@ -22,13 +23,21 @@
     </x-page-hero>
 
     <div class="marketplace-toolbar" id="marketplace-listings">
-        @auth
-            @if(auth()->user()->role === 'user')
-                <a href="{{ route('user.products.create') }}" class="marketplace-list-button"><span class="material-symbols-outlined" aria-hidden="true">add</span>{{ __('ui.list_device') }}</a>
-            @endif
-        @else
-            <a href="{{ route('login') }}" class="marketplace-list-button"><span class="material-symbols-outlined" aria-hidden="true">add</span>{{ __('ui.login_to_list') }}</a>
-        @endauth
+        <aside class="flex w-full flex-col gap-3 rounded-2xl border border-lime-200 bg-lime-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+            <div class="min-w-0">
+                <h2 class="font-bold text-gray-900">{{ __('ui.marketplace_sell_title') }}</h2>
+                <p class="mt-1 text-sm leading-6 text-zinc-700">{{ __('ui.marketplace_sell_intro') }}</p>
+                <p class="mt-1 text-xs leading-5 text-zinc-600">{{ __('ui.marketplace_sell_condition') }}</p>
+            </div>
+            <div class="flex shrink-0 flex-wrap gap-2">
+                <a href="{{ $marketplaceEmailUrl }}" target="_blank" rel="noopener noreferrer" class="marketplace-sell-email inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors">
+                    <span class="material-symbols-outlined text-lg" aria-hidden="true">mail</span>{{ __('ui.marketplace_contact_email',['email'=>config('app.support_email')]) }}
+                </a>
+                <a href="{{ route('inspect') }}" class="inline-flex min-h-10 items-center gap-2 rounded-xl bg-gray-900 px-3 py-2 text-sm font-semibold text-white hover:bg-gray-800">
+                    <span class="material-symbols-outlined text-lg" aria-hidden="true">auto_awesome</span>{{ __('ui.marketplace_use_ai_studio') }}
+                </a>
+            </div>
+        </aside>
     </div>
 
     <form id="marketplace-filter" class="marketplace-filter" method="GET" action="{{ route('marketplace') }}">

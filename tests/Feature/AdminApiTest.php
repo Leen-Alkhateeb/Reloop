@@ -12,6 +12,7 @@ use App\Models\SaleFinancialRecord;
 use App\Models\Submission;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class AdminApiTest extends TestCase
@@ -34,6 +35,52 @@ class AdminApiTest extends TestCase
 
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->getJson('/api/admin/dashboard')->assertOk();
+        $this->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('data-dashboard-governorates', false)
+            ->assertSee(__('admin.orders_by_governorate'));
+    }
+
+    public function test_dashboard_counts_orders_by_governorate_and_recognizes_legacy_addresses(): void
+    {
+        Cache::forget('admin-dashboard-v3-en');
+        $admin = User::factory()->create(['role' => 'admin']);
+        foreach ([
+            ['governorate' => 'amman', 'shipping_address' => 'Street 1'],
+            ['governorate' => 'zarqa', 'shipping_address' => 'Street 2'],
+            ['governorate' => 'irbid', 'shipping_address' => 'Street 3'],
+            ['governorate' => 'balqa', 'shipping_address' => 'Street 4'],
+            ['governorate' => null, 'shipping_address' => 'Amman, Jordan'],
+            ['governorate' => null, 'shipping_address' => 'وسط البلد - إربد'],
+            ['governorate' => null, 'shipping_address' => null],
+        ] as $orderData) {
+            Order::factory()->create($orderData);
+        }
+
+        $this->actingAs($admin)->getJson('/api/admin/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.orders_by_governorate.0.label', __('ui.governorate_amman'))
+            ->assertJsonPath('data.orders_by_governorate.0.count', 2)
+            ->assertJsonPath('data.orders_by_governorate.1.label', __('ui.governorate_zarqa'))
+            ->assertJsonPath('data.orders_by_governorate.1.count', 1)
+            ->assertJsonPath('data.orders_by_governorate.2.label', __('ui.governorate_irbid'))
+            ->assertJsonPath('data.orders_by_governorate.2.count', 2)
+            ->assertJsonPath('data.orders_by_governorate.3.label', __('ui.governorate_balqa'))
+            ->assertJsonPath('data.orders_by_governorate.3.count', 1)
+            ->assertJsonPath('data.orders_by_governorate.4.label', __('ui.governorate_unknown'))
+            ->assertJsonPath('data.orders_by_governorate.4.count', 1);
+    }
+
+    public function test_admin_orders_page_exposes_review_controls_for_the_existing_asset_bundle(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get(route('admin.orders'))
+            ->assertOk()
+            ->assertSee('addReviewAction', false)
+            ->assertSee("results.querySelectorAll('article')", false)
+            ->assertSee('data-order-reviewed', false)
+            ->assertSee('admin-order-reviewed', false);
     }
 
     public function test_admin_uses_the_existing_login_and_logout_flow(): void

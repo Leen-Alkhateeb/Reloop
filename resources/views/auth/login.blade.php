@@ -5,8 +5,7 @@
     <div class="auth-layout">
         <aside class="auth-story">
             <a href="{{ route('home') }}" class="auth-story-brand" aria-label="{{ __('ui.brand_home') }}">
-                <span class="brand-mark brand-mark-simple" aria-hidden="true"><span class="material-symbols-outlined">recycling</span></span>
-                <span><strong>RELOOP</strong><small>TECH IN CIRCULATION</small></span>
+                <x-brand-wordmark />
             </a>
             <div class="auth-story-copy">
                 <span class="auth-story-kicker"><i></i>{{ __('ui.community') }} · RELOOP</span>
@@ -24,7 +23,7 @@
         </aside>
 
         <section class="auth-panel" aria-labelledby="auth-login-title">
-            <div class="auth-mobile-brand"><span class="brand-mark brand-mark-simple" aria-hidden="true"><span class="material-symbols-outlined">recycling</span></span><strong>RELOOP</strong></div>
+            <div class="auth-mobile-brand"><x-brand-wordmark /></div>
             <div class="auth-panel-heading">
                 <span class="auth-panel-kicker">{{ __('ui.welcome_back') }}</span>
                 <h1 id="auth-login-title">{{ __('ui.login_title') }}</h1>

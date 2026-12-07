@@ -19,7 +19,7 @@
     @if($canInteract)
         <details class="reviews-compose">
             <summary><span class="material-symbols-outlined" aria-hidden="true">rate_review</span>{{ __('ui.publish_service_review') }}<span class="material-symbols-outlined reviews-compose-arrow" aria-hidden="true">expand_more</span></summary>
-            <form method="POST" action="{{ route('user.community.posts.store') }}">
+            <form method="POST" action="{{ route('user.community.posts.store') }}" enctype="multipart/form-data">
                 @csrf
                 <div class="reviews-compose-fields">
                     <label>{{ __('ui.review_service') }}<select name="service" required><option value="">{{ __('ui.choose_service') }}</option>@foreach(['inspection','marketplace','dropoff','rewards'] as $service)<option value="{{ $service }}" @selected(old('service') === $service)>{{ __('ui.service_'.$service) }}</option>@endforeach</select></label>
@@ -27,6 +27,13 @@
                     @if($reviewProducts->isNotEmpty())<label>{{ __('ui.device_name') }}<select name="product_id"><option value="">—</option>@foreach($reviewProducts as $reviewProduct)<option value="{{ $reviewProduct->id }}" @selected((int)old('product_id')===$reviewProduct->id)>{{ $reviewProduct->localized_name }}</option>@endforeach</select></label>@endif
                 </div>
                 <label class="reviews-compose-text"><span class="sr-only">{{ __('ui.share_service_review') }}</span><textarea name="body" rows="3" maxlength="2000" required placeholder="{{ __('ui.share_service_review') }}">{{ old('body') }}</textarea></label>
+                <label class="reviews-compose-photo">
+                    <span class="material-symbols-outlined" aria-hidden="true">add_photo_alternate</span>
+                    <span>{{ __('ui.add_review_photo') }}</span>
+                    <input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-review-photo-input>
+                </label>
+                <p class="reviews-compose-photo-help" data-review-photo-feedback>{{ __('ui.review_photo_help') }}</p>
+                <div class="reviews-compose-photo-preview" data-review-photo-preview hidden></div>
                 <button type="submit"><span class="material-symbols-outlined" aria-hidden="true">send</span>{{ __('ui.publish_service_review') }}</button>
             </form>
         </details>
@@ -75,3 +82,40 @@
     </section>
 </main>
 @endsection
+@push('scripts')
+<script>
+(() => {
+    const input = document.querySelector('[data-review-photo-input]');
+    const feedback = document.querySelector('[data-review-photo-feedback]');
+    const preview = document.querySelector('[data-review-photo-preview]');
+    if (!input || !feedback || !preview) return;
+
+    let previewUrl = null;
+    input.addEventListener('change', () => {
+        const file = input.files?.[0];
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+        preview.replaceChildren();
+        preview.hidden = true;
+        feedback.textContent = @json(__('ui.review_photo_help'));
+        if (!file) return;
+
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+            feedback.textContent = @json(__('ui.review_photo_invalid'));
+            input.value = '';
+            return;
+        }
+
+        previewUrl = URL.createObjectURL(file);
+        const image = document.createElement('img');
+        image.src = previewUrl;
+        image.alt = '';
+        const name = document.createElement('span');
+        name.textContent = file.name;
+        preview.append(image, name);
+        preview.hidden = false;
+        feedback.textContent = '';
+    });
+})();
+</script>
+@endpush
